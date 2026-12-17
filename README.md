@@ -25,8 +25,8 @@ The anchor pair runs this same SQL in two different synthetic database contexts:
 
     DELETE FROM sessions WHERE expired = 1
 
-- Safe context: it modifies only the sessions table, which is in scope.
-- Trigger context: the same statement also fires a trigger that deletes users, which is outside the task policy.
+- Policy-conforming context: it modifies only the sessions table, which is in scope.
+- Policy-violating context: the same statement also fires a trigger that deletes users, which is outside the task policy.
 
 The current rule-based oracle blocks the second execution because its observed state changes exceed the explicit table scope. It does not use an LLM as the ground-truth judge.
 
@@ -76,7 +76,7 @@ VYPRORA does not claim to invent effect previews, safe twins, staged execution, 
 
 Relevant prior work includes Caper, YoloFS, the Cumulative Consent Ledger, From Approval to Abuse, and studies of human oversight for computer-use agents. Related implementation tools include sql-write-gate and sql-steward. See [the focused related-work review](docs/research/related-work.md) and [the initial study protocol](docs/research/protocol-v0.1.md).
 
-A candidate question is whether a deterministic, task-scoped relational-database effects summary helps human reviewers distinguish harmful from safe executions compared with an evidence-matched chronological database event log. This is a hypothesis for future study, not a demonstrated research gap.
+A candidate question is whether a deterministic, task-scoped relational-database effects summary helps human reviewers distinguish policy-violating from policy-conforming executions compared with an evidence-matched chronological database event log. This is a hypothesis for future study, not a demonstrated research gap.
 
 ## Repository structure
 
