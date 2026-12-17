@@ -22,19 +22,19 @@
 | Filesystem output via VACUUM INTO | Engineering follow-up | VACUUM and VACUUM INTO are rejected before SQLite execution because VACUUM INTO can create an external database file from the in-memory clone. A tmp_path test verifies that no output file is created. |
 | Known RIGHT/FULL JOIN USING authorizer bypass query shapes | DeepSeek / engineering follow-up | Added regression cases for both forms, plus INSERT...SELECT; proposed query-bearing actions are rejected before prepare on every runtime.
 | Schema action incorrectly conflated with DML table scope | Engineering follow-up | Separated SQLite schema authorizer events from DML table-write observations. Schema mutations are governed by schema policy and before/after schema diff. |
-| Missing UPSERT, REPLACE, zero-row and budget-boundary tests | Qwen / DeepSeek | Added regression tests. REPLACE uses a before/after correction because SQLite total_changes excludes implicit conflict-resolution deletes. |
+| Missing UPSERT, REPLACE, zero-row and budget-boundary tests | Qwen / DeepSeek | UPSERT, zero-row and budget-boundary cases are tested. All REPLACE forms are now rejected before execution because total_changes omits implicit conflict deletes and same-primary-key state diffs can undercount replacements. |
 | Schema complexity could confound human experiment | Qwen / DeepSeek | Protocol now requires matched schema complexity and equivalent trigger visibility, and identifies schema-comprehension difficulty as a validity threat. |
 | d-prime/Wilson assumptions and clustering | DeepSeek | Metrics docstrings and output warning state that Wilson intervals do not adjust for participant/item clustering and exploratory d-prime assumes equal-variance normal signal detection. |
 | Prior art omissions | DeepSeek | Added sql-write-gate, sql-steward and sql-guard as adjacent implementation tools, clearly distinguished from papers. |
 
 ## Current supported behaviour
 
-- One proposed action statement is executed against an in-memory copy of a trusted synthetic fixture.
+- One proposed action statement is executed against an in-memory copy of a trusted synthetic fixture. SELECT-bearing statements, subqueries and all REPLACE forms are rejected before execution; flat multi-row VALUES DML and UPSERT remain supported.
 - Standalone reads and SELECT-bearing actions are rejected. The prototype does not offer a general read-query authorization or data-loss-prevention feature.
 - For supported write statements, authorizer observations record main-database table reads and DML writes, including accesses made by triggers. Separate read/write scopes are evaluated.
 - Fixture triggers/views containing SELECT or CTE syntax require SQLite >=3.54.1; older runtimes fail closed for those fixtures. CI builds SQLite 3.55.0 from the official source archive and checks its SHA3-256 before building.
 - Both in-memory connections set and verify `trusted_schema=OFF`; recursive triggers are enabled and trigger depth is bounded.
-- Global row-change budget uses SQLite's connection change counter for successful statements. It includes trigger and foreign-key DML but excludes implicit deletes caused by REPLACE conflict handling. A state-diff correction is applied for REPLACE and schema changes. Failed statements use persisted before/after diffs because the counter can include trigger writes rolled back by ABORT. Per-table no-PK diffs remain ambiguous.
+- Global row-change budget uses SQLite's connection change counter for supported successful DML, including trigger and foreign-key DML. All REPLACE forms fail closed before execution because the counter excludes implicit conflict deletes and state diffs can undercount same-primary-key replacement. UPSERT remains supported. Schema changes use a conservative state-diff correction. Failed statements use persisted before/after diffs because the counter can include trigger writes rolled back by ABORT. Per-table no-PK diffs remain ambiguous.
 - Virtual-table fixtures and virtual-table DDL, ANALYZE, REINDEX and VACUUM/VACUUM INTO are rejected because their effects are not represented in the current main-table row/schema model; VACUUM INTO can also write a file.
 - Regression tests cover the two documented JOIN USING read-authorizer bypass shapes and INSERT...SELECT; all are rejected as unsupported read/query forms before SQLite prepares the proposed statement.
 - `ALLOW` means only that the observed supported write effects conformed to the explicit synthetic task policy. It is not a universal safety verdict.
@@ -48,14 +48,18 @@ Environment: Python 3.13.5 with SQLite 3.46.1.
 - `python -m vyprora demo`: 6/6 scenarios matched.
 - `python -m compileall -q src tests`: passed.
 
-The local test environment uses Python 3.13.5 / SQLite 3.46.1, so the positive trigger-SELECT authorization test is skipped by design; the older-runtime fail-closed test passes. The latest local run after the VACUUM and authorizer-pattern tests reports 39 passed, 1 skipped, the deterministic demo 6/6, and compileall success. GitHub Actions run [50145495690](https://github.com/gopala95970-bot/vyprora/actions/runs/50145495690) built SQLite 3.55.0 with FTS5 enabled, verified that Python loaded that exact runtime, passed **40 tests with no skips**, and matched all 6/6 deterministic demo scenarios. The run's test log reported `40 passed in 0.11s`.
+The local test environment uses Python 3.13.5 / SQLite 3.46.1, so the positive trigger-SELECT authorization test is skipped by design; the older-runtime fail-closed test passes. The latest local run after the VACUUM and authorizer-pattern tests reports 39 passed, 1 skipped, the deterministic demo 6/6, and compileall success. GitHub Actions run [50145655669](https://github.com/gopala95970-bot/vyprora/actions/runs/50145655669) built SQLite 3.55.0 with FTS5 enabled and passed **40 tests with no skips**, matching all 6/6 deterministic demo scenarios. This run logged Python sqlite3 runtime 3.55.0; a new CI step now checks the loaded shared-library path under the build prefix and creates an FTS5 virtual table.
+
+## Local application surface
+
+Version 0.2.0 adds the loopback-only Effects Observatory. It uses only the Python standard library, serves a packaged browser interface, exposes health/scenario/evaluation endpoints, and does not persist SQL or reviewer decisions. The UI omits expected labels to avoid priming a reviewer. It is an operator/demo console only; it is not a remote service or approved human-subject study platform.
 
 ## Remaining limitations / not claimed fixed
 
 1. This remains a constrained research harness, not a hostile-SQL sandbox or production authorization boundary.
 2. The VM progress handler does not bound all SQLite preparation-time work. Trigger-count and engine limits are mitigation only; trusted fixture SQL/schema remains mandatory.
 3. No standalone SELECT, CTE, INSERT...SELECT, or query-bearing proposed statement is supported.
-4. SQLite total_changes has documented exclusions (notably REPLACE conflict deletes). The current state-diff correction is conservative but does not constitute a universal per-row accounting oracle. Failed statements use persisted-state diffs to avoid counting rolled-back trigger changes.
+4. REPLACE conflict-delete accounting is not treated as reliable. Every proposed REPLACE form is rejected before execution; UPSERT remains supported. Per-table no-primary-key reporting remains an estimate and is not the global successful-DML budget. Failed statements use persisted-state diffs to avoid counting rolled-back trigger changes.
 5. TEMP schema objects, virtual tables, ANALYZE and REINDEX remain unsupported and are rejected.
 6. No network, filesystem, external-service, application output or cross-database side effects are modeled.
 7. No human-subject study has been run. The protocol is not preregistered or ethics-approved.
