@@ -78,3 +78,35 @@ jobs:
         run: python -m pytest -q
       - name: Run deterministic demo
         run: python -m vyprora demo
+      - name: Build wheel and verify bundled browser UI
+        run: |
+          python -m pip wheel . --no-deps --wheel-dir /tmp/vyprora-wheel
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          wheels = list(Path("/tmp/vyprora-wheel").glob("vyprora-0.2.0-*.whl"))
+          assert len(wheels) == 1, f"Expected one VYPRORA wheel, found {wheels}"
+          with ZipFile(wheels[0]) as archive:
+              names = set(archive.namelist())
+          assert "vyprora/static/index.html" in names, (
+              "The packaged distribution is missing the Effects Observatory UI"
+          )
+          print(f"Verified packaged UI in {wheels[0].name}")
+          PY
+
+  windows-compatibility:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[test]"
+      - name: Run portable regression tests
+        run: python -m pytest -q
+      - name: Run deterministic demo
+        run: python -m vyprora demo
+      - name: Compile source and tests
+        run: python -m compileall -q src tests
