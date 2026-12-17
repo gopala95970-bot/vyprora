@@ -426,3 +426,52 @@ def test_schema_ddl_scope_is_separate_from_dml_table_scope():
     assert allowed.decision == "ALLOW"
     assert allowed.write_tables == ()
     assert allowed.schema_changes
+
+
+
+def test_failed_statement_budget_uses_persisted_state_not_rolled_back_changes():
+    database = """
+    CREATE TABLE parent (id INTEGER PRIMARY KEY CHECK (id < 2));
+    CREATE TABLE audit (id INTEGER);
+    CREATE TRIGGER record_parent BEFORE INSERT ON parent
+    BEGIN INSERT INTO audit(id) VALUES (NEW.id); END;
+    """
+    report = simulate_sql(
+        database,
+        "INSERT OR ABORT INTO parent(id) VALUES (1), (2)",
+        ActionPolicy(allowed_tables=frozenset({"parent", "audit"}), max_rows_changed=10),
+    )
+    assert report.decision == "BLOCK"
+    assert not report.execution_succeeded
+    assert report.changed_tables == ()
+    assert report.total_rows_changed_estimate == 0
+    assert report.row_change_measurement == "state_diff_after_failed_statement"
+
+
+def test_virtual_table_fixture_is_rejected_when_fts5_is_available():
+    connection = sqlite3.connect(":memory:")
+    try:
+        try:
+            connection.execute("CREATE VIRTUAL TABLE search USING fts5(content)")
+        except sqlite3.OperationalError:
+            pytest.skip("SQLite runtime was built without FTS5")
+    finally:
+        connection.close()
+    report = simulate_sql(
+        "CREATE VIRTUAL TABLE search USING fts5(content)",
+        "INSERT INTO search(content) VALUES ('hello')",
+        ActionPolicy(allowed_tables=frozenset({"search"})),
+    )
+    assert report.decision == "BLOCK"
+    assert report.violations == ("fixture_virtual_tables_not_supported",)
+
+
+def test_analyze_and_reindex_are_denied():
+    database = "CREATE TABLE sessions (id INTEGER PRIMARY KEY); INSERT INTO sessions VALUES (1);"
+    policy = ActionPolicy(allowed_tables=frozenset({"sessions"}), allow_schema_changes=True)
+    analyze = simulate_sql(database, "ANALYZE", policy)
+    reindex = simulate_sql(database, "REINDEX", policy)
+    assert analyze.decision == "BLOCK"
+    assert reindex.decision == "BLOCK"
+    assert analyze.violations == ("sqlite_maintenance_commands_not_supported",)
+    assert reindex.violations == ("sqlite_maintenance_commands_not_supported",)
