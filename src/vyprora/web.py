@@ -166,9 +166,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPSer
                     report = simulate_sql(scenario.database_sql, proposed_sql, scenario.policy)
                     results.append(
                         {
-                            "scenario_id": scenario.scenario_id,
-                            "title": scenario.title,
-                            "variant": scenario.variant,
+                            "context": f"Context {chr(65 + len(results))}",
                             "report": report.to_dict(),
                         }
                     )
