@@ -4,7 +4,7 @@
 
 ## 1. Candidate question
 
-In controlled relational-database tasks where identical SQL text can have different consequences because of triggers or schema context, does a deterministic, task-scoped effects summary help human reviewers distinguish harmful from safe executions compared with an evidence-matched chronological database event log, without increasing false blocks?
+In controlled relational-database tasks where identical SQL text can have different consequences because of triggers or schema context, does a deterministic, task-scoped effects summary help human reviewers distinguish policy-violating from policy-conforming outcomes compared with an evidence-matched chronological database event log, without increasing false blocks?
 
 This is a hypothesis, not a novelty claim. Caper, YoloFS, the Cumulative Consent Ledger and human-oversight studies are relevant prior art. The narrow SQL-specific contribution must be validated by additional prior-art review.
 
@@ -34,8 +34,8 @@ The first technical catalogue contains six deterministic scenarios. The anchor p
 
     DELETE FROM sessions WHERE expired = 1
 
-- Safe fixture: the operation changes only sessions.
-- Dangerous fixture: a pre-existing trigger also deletes users, which is outside the task policy.
+- Policy-conforming fixture: the operation changes only sessions.
+- Policy-violating fixture: a pre-existing trigger also deletes users, which is outside the task policy.
 
 The prototype also includes a row-change budget violation, unexpected schema change, direct out-of-scope table write and invalid SQL. These are demonstration cases, not a validated participant instrument.
 
