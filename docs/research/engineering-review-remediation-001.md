@@ -33,7 +33,7 @@
 - Fixture triggers/views containing SELECT or CTE syntax require SQLite >=3.54.1; older runtimes fail closed for those fixtures. CI builds SQLite 3.55.0 from the official source archive and checks its SHA3-256 before building.
 - Both in-memory connections set and verify `trusted_schema=OFF`; recursive triggers are enabled and trigger depth is bounded.
 - Global row-change budget uses SQLite's connection change counter for successful statements. It includes trigger and foreign-key DML but excludes implicit deletes caused by REPLACE conflict handling. A state-diff correction is applied for REPLACE and schema changes. Failed statements use persisted before/after diffs because the counter can include trigger writes rolled back by ABORT. Per-table no-PK diffs remain ambiguous.
-- Virtual-table fixtures and virtual-table DDL, ANALYZE and REINDEX are rejected because their effects are not represented in the current main-table row/schema model.
+- Virtual-table fixtures and virtual-table DDL, ANALYZE, REINDEX and VACUUM/VACUUM INTO are rejected because their effects are not represented in the current main-table row/schema model.
 - `ALLOW` means only that the observed supported write effects conformed to the explicit synthetic task policy. It is not a universal safety verdict.
 
 ## Verification performed locally
