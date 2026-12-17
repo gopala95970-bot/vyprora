@@ -113,8 +113,73 @@ def create_server(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPSer
                 return
             self._not_found()
 
+                def _handle_compare(self, payload: dict[str, Any]) -> None:
+            if set(payload) - {"pair_id", "action_sql"}:
+                self._send_json(
+                    400,
+                    {"error": "unexpected_fields", "message": "Only pair_id and action_sql are accepted."},
+                )
+                return
+            pair_id = payload.get("pair_id")
+            action_sql = payload.get("action_sql")
+            if not isinstance(pair_id, str) or not pair_id:
+                self._send_json(400, {"error": "invalid_pair", "message": "pair_id is required."})
+                return
+            if action_sql is not None and not isinstance(action_sql, str):
+                self._send_json(400, {"error": "invalid_sql", "message": "action_sql must be text."})
+                return
+            matches = [item for item in catalog() if item.pair_id == pair_id]
+            if len(matches) != 2:
+                self._send_json(404, {"error": "unknown_pair", "message": "A matched pair was not found."})
+                return
+            if matches[0].action_sql != matches[1].action_sql:
+                self._send_json(
+                    409,
+                    {"error": "unmatched_pair", "message": "Paired fixtures must use byte-identical starting SQL."},
+                )
+                return
+            proposed_sql = matches[0].action_sql if action_sql is None else action_sql
+            if not proposed_sql.strip():
+                self._send_json(400, {"error": "empty_sql", "message": "Proposed SQL must not be empty."})
+                return
+            if len(proposed_sql.encode("utf-8")) > 1_000_000:
+                self._send_json(413, {"error": "sql_too_large", "message": "Proposed SQL exceeds 1 MB."})
+                return
+            results = []
+            try:
+                for scenario in matches:
+                    report = simulate_sql(scenario.database_sql, proposed_sql, scenario.policy)
+                    results.append(
+                        {
+                            "scenario_id": scenario.scenario_id,
+                            "title": scenario.title,
+                            "variant": scenario.variant,
+                            "report": report.to_dict(),
+                        }
+                    )
+            except Exception as exc:
+                self._send_json(
+                    500,
+                    {
+                        "error": "internal_evaluation_error",
+                        "message": "The paired evaluation failed; no approval decision was produced.",
+                        "exception_type": type(exc).__name__,
+                    },
+                )
+                return
+            self._send_json(
+                200,
+                {
+                    "pair_id": pair_id,
+                    "action_sql": proposed_sql,
+                    "comparison": results,
+                    "storage": "none",
+                },
+            )
+
         def do_POST(self) -> None:  # noqa: N802 - stdlib handler method
-            if urlsplit(self.path).path != "/api/evaluate":
+            path = urlsplit(self.path).path
+            if path not in {"/api/evaluate", "/api/compare"}:
                 self._not_found()
                 return
             if not self.headers.get("Content-Type", "").lower().startswith("application/json"):
@@ -147,6 +212,9 @@ def create_server(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPSer
                 return
             if not isinstance(payload, dict):
                 self._send_json(400, {"error": "invalid_request", "message": "Expected a JSON object."})
+                return
+            if path == "/api/compare":
+                self._handle_compare(payload)
                 return
             if set(payload) - {"scenario_id", "action_sql"}:
                 self._send_json(
