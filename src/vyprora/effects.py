@@ -467,6 +467,17 @@ def simulate_sql(database_sql: str, action_sql: str, policy: ActionPolicy) -> Ef
             violations=("sqlite_maintenance_commands_not_supported",),
             error="ANALYZE and REINDEX maintenance commands are outside the supported SQL surface.",
         )
+    if tokens and tokens[0] == "VACUUM":
+        return EffectsReport(
+            decision="BLOCK",
+            execution_succeeded=False,
+            sql=action_sql,
+            violations=("sqlite_vacuum_not_supported",),
+            error=(
+                "VACUUM, including VACUUM INTO file output, is outside the supported "
+                "surface because it can perform file-system writes."
+            ),
+        )
     if "SELECT" in tokens or (tokens and tokens[0] in {"EXPLAIN", "VALUES", "WITH"}):
         return EffectsReport(
             decision="BLOCK",
