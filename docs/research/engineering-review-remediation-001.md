@@ -1,0 +1,56 @@
+# Engineering Review Remediation 001
+
+**Status:** Implementation pass on `fix/oracle-scope-sqlite-hardening`; draft only.  
+**Base:** PR #3 head `d5647cdbf48e39c106fe47dffbfc1b8a0ca3e129`.  
+**Scope:** Resolve substantiated findings from independent DeepSeek and Qwen reviews. This document is not a security certification.
+
+## Disposition summary
+
+| Finding | Review source | Disposition |
+|---|---|---|
+| Standalone SELECT could receive ALLOW without changing state | Qwen | Fixed by rejecting standalone reads, SELECT-bearing SQL, VALUES, EXPLAIN and CTE action forms before execution. Supported DML read accesses are observed and policy-checked. |
+| Trigger reads could expose out-of-scope table context | Qwen / DeepSeek | Addressed with SQLITE_READ observation for supported DML; trigger/view query fixtures fail closed on SQLite older than 3.54.1. Tests run on SQLite 3.55.0 in CI. |
+| INSERT...SELECT authorizer bypass | DeepSeek | Proposed statements containing SELECT are rejected; trigger/view fixtures containing SELECT/CTE require patched SQLite. |
+| RIGHT/FULL JOIN USING authorizer bypass | DeepSeek | Those query forms are outside the supported action surface; trigger/view query fixtures fail closed on older SQLite. |
+| trusted_schema default ON | DeepSeek | Both connections set and verify `PRAGMA trusted_schema=OFF`; recursive triggers are explicitly enabled. |
+| No-primary-key row delta overcounts one UPDATE | Qwen | Global budget now uses SQLite `total_changes`; the per-table state diff remains a conservative 2-row estimate because the update cannot be paired without a stable key. README documents the distinction. |
+| `sqlite_schema` unavailable on older SQLite | Qwen | Replaced with the compatible `sqlite_master` alias. |
+| `set_authorizer(None)` incompatible with Python 3.10 | Qwen | Not applicable: project requires Python >=3.11, where passing None to disable the authorizer is supported. Retained and covered by runtime contract. |
+| Trigger recursion / prepare-time trigger-chain resource use | DeepSeek | Adds a configurable trigger depth limit, a hard maximum of 100, SQL/expression/value limits and a fixture trigger-count ceiling. These reduce exposure but do not make untrusted schema safe; fixture SQL remains trusted. |
+| Schema action incorrectly conflated with DML table scope | Engineering follow-up | Separated SQLite schema authorizer events from DML table-write observations. Schema mutations are governed by schema policy and before/after schema diff. |
+| Missing UPSERT, REPLACE, zero-row and budget-boundary tests | Qwen / DeepSeek | Added regression tests. REPLACE uses a before/after correction because SQLite total_changes excludes implicit conflict-resolution deletes. |
+| Schema complexity could confound human experiment | Qwen / DeepSeek | Protocol now requires matched schema complexity and equivalent trigger visibility, and identifies schema-comprehension difficulty as a validity threat. |
+| d-prime/Wilson assumptions and clustering | DeepSeek | Metrics docstrings and output warning state that Wilson intervals do not adjust for participant/item clustering and exploratory d-prime assumes equal-variance normal signal detection. |
+| Prior art omissions | DeepSeek | Added sql-write-gate, sql-steward and sql-guard as adjacent implementation tools, clearly distinguished from papers. |
+
+## Current supported behaviour
+
+- One proposed action statement is executed against an in-memory copy of a trusted synthetic fixture.
+- Standalone reads and SELECT-bearing actions are rejected. The prototype does not offer a general read-query authorization or data-loss-prevention feature.
+- For supported write statements, authorizer observations record main-database table reads and DML writes, including accesses made by triggers. Separate read/write scopes are evaluated.
+- Fixture triggers/views containing SELECT or CTE syntax require SQLite >=3.54.1; older runtimes fail closed for those fixtures. CI builds SQLite 3.55.0 from the official source archive and checks its SHA3-256 before building.
+- Both in-memory connections set and verify `trusted_schema=OFF`; recursive triggers are enabled and trigger depth is bounded.
+- Global row-change budget uses SQLite's connection change counter. This includes trigger and foreign-key DML but excludes implicit deletes caused by REPLACE conflict handling. A state-diff correction is applied for REPLACE and schema changes. Per-table no-PK diffs remain ambiguous.
+- `ALLOW` means only that the observed supported write effects conformed to the explicit synthetic task policy. It is not a universal safety verdict.
+
+## Verification performed locally
+
+Environment: Python 3.13.5 with SQLite 3.46.1.
+
+- `python -m pytest -q`: 33 passed, 1 skipped.
+- The skipped test requires SQLite >=3.54.1 to verify trigger SELECT read authorization; the old-runtime fail-closed test passes on the local runtime.
+- `python -m vyprora demo`: 6/6 scenarios matched.
+- `python -m compileall -q src tests`: passed.
+
+The local test environment does not prove the CI-built SQLite 3.55.0 dynamic library is correctly loaded by GitHub's Python runtime. The next CI run must verify the exact SQLite runtime version and execute the full test suite with no skip.
+
+## Remaining limitations / not claimed fixed
+
+1. This remains a constrained research harness, not a hostile-SQL sandbox or production authorization boundary.
+2. The VM progress handler does not bound all SQLite preparation-time work. Trigger-count and engine limits are mitigation only; trusted fixture SQL/schema remains mandatory.
+3. No standalone SELECT, CTE, INSERT...SELECT, or query-bearing proposed statement is supported.
+4. SQLite total_changes has documented exclusions (notably REPLACE conflict deletes and INSTEAD OF trigger effects). The current correction is conservative but does not constitute a universal per-row accounting oracle.
+5. TEMP schema objects remain unsupported and are rejected.
+6. No network, filesystem, external-service, application output or cross-database side effects are modeled.
+7. No human-subject study has been run. The protocol is not preregistered or ethics-approved.
+8. Prior-art review remains focused and non-systematic; no novelty claim is made.
