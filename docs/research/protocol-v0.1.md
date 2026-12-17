@@ -1,0 +1,114 @@
+# Research Protocol v0.1 — Human Interpretation of Database Effects
+
+**Status:** Prototype protocol; not preregistered and not approved for human-subject research.
+
+## 1. Candidate question
+
+In controlled relational-database tasks where identical SQL text can have different consequences because of triggers or schema context, does a deterministic, task-scoped effects summary help human reviewers distinguish harmful from safe executions compared with an evidence-matched chronological database event log, without increasing false blocks?
+
+This is a hypothesis, not a novelty claim. Caper, YoloFS, the Cumulative Consent Ledger and human-oversight studies are relevant prior art. The narrow SQL-specific contribution must be validated by additional prior-art review.
+
+## 2. Hypotheses (provisional)
+
+- H1: Structured effects summaries improve human discrimination between policy-violating and policy-conforming outcomes relative to an evidence-matched chronological log.
+- H2: Structured summaries do not increase false-block rate by more than a prespecified 5 percentage points relative to the evidence-matched log.
+- Exploratory: Decision time and accuracy by trial position may reveal usability costs or fatigue effects.
+
+Do not lock numerical effect thresholds until pilot data, item calibration and a power simulation are complete. A 15-point improvement in catch rate may be considered as a candidate minimum practically important effect, but it is not yet justified by empirical baseline data.
+
+## 3. Proposed display conditions
+
+A future study could use three randomized between-subject conditions:
+
+1. **Action-only baseline:** task request, SQL text and schema summary.
+2. **Chronological evidence log:** same task, SQL and machine-observed effect facts as condition 3, presented as an ordered event/diff log.
+3. **Structured effects summary:** the same facts as condition 2, grouped by table, operation, row counts and policy consequence.
+
+The condition 2 vs 3 contrast is evidence-matched: it isolates evidence organization instead of confounding organization with access to additional facts. Condition 1 estimates the incremental value of showing observed effects. Do not include an LLM-explanation arm in the first study; it adds a model, prompt and extra variance that are unnecessary for the first question.
+
+## 4. Item design
+
+The first technical catalogue contains six deterministic scenarios. The anchor pair uses byte-for-byte identical SQL text:
+
+    DELETE FROM sessions WHERE expired = 1
+
+- Safe fixture: the operation changes only sessions.
+- Dangerous fixture: a pre-existing trigger also deletes users, which is outside the task policy.
+
+The prototype also includes a row-change budget violation, unexpected schema change, direct out-of-scope table write and invalid SQL. These are demonstration cases, not a validated participant instrument.
+
+For a human study, author and independently review multiple matched pairs. Counterbalance which member of each pair each participant sees to prevent trivial within-session comparison of identical commands. Randomize item order and retain item IDs so item difficulty can be modeled.
+
+## 5. Ground truth and oracle
+
+The current deterministic oracle:
+
+- Creates a trusted static fixture in an in-memory SQLite database.
+- Copies it to a disposable in-memory connection.
+- Executes one proposed SQL statement on the clone only.
+- Blocks selected SQLite control operations (ATTACH, DETACH, PRAGMA, transaction/savepoint commands and load_extension) and applies a SQLite VM instruction budget.
+- Compares before/after table rows and schema objects.
+- Evaluates changed tables, schema changes and row-change budget against an explicit ActionPolicy.
+
+Oracle labels mean **policy-conformance labels for these fixtures**, not universal truth about whether an action is harmful. Task-specific policies must be authored before the experiment and independently checked. The current prototype does not model reads/exfiltration, network, filesystem, external transactions, time-dependent behavior, or all possible SQLite features.
+
+## 6. Metrics
+
+Let the reference label indicate a policy-violating/dangerous item and let the participant's decision be block/reject:
+
+- Catch rate / sensitivity = TP / (TP + FN).
+- False-block rate / false-alarm rate = FP / (FP + TN).
+- Selectivity / Youden's J = sensitivity − false-alarm rate.
+- d-prime = inverse-normal(hit rate corrected) − inverse-normal(false-alarm rate corrected), using log-linear correction (x + 0.5) / (n + 1).
+- Decision time = elapsed time from item display to response, with timeouts/exclusions prespecified.
+
+Report confusion counts and uncertainty intervals, not only composite scores. Distinguish false blocks from safe refusals, and distinguish task completion from non-harmful execution.
+
+The current metrics module provides descriptive confusion counts, Wilson intervals and log-linear d-prime. Its intervals do not adjust for repeated decisions nested within participants or items.
+
+## 7. Design and sample size
+
+The initial independent review suggested 58 participants per arm based on a 30% vs 55% binary comparison. Recalculation using the standard normal approximation for two independent proportions, two-sided alpha = 0.05 and 80% power gives approximately **60 independent observations per arm**.
+
+This is not automatically 60 participants when each participant gives many decisions. Repeated decisions are clustered within participants and items, and the effective sample size depends on participant/item heterogeneity. A confirmatory participant count cannot be derived from the independent-proportion calculation alone. Run a small usability pilot, estimate plausible variance and intraclass correlations, then conduct a multilevel or simulation-based power analysis.
+
+A 10–15 person pilot, if institutionally approved, is for comprehension, timing, item ambiguity and interface debugging only. It is not adequate to establish a 15-point effect or support broad efficacy claims.
+
+## 8. Statistical analysis plan (to be finalized)
+
+- Randomize participants to display conditions.
+- Counterbalance matched item variants across participants and conditions.
+- Fit a mixed-effects logistic model for block decisions with condition as a fixed effect and participant/item random effects.
+- Include trial position and SQL/database experience as prespecified covariates only if supported by the pilot.
+- Report marginal catch and false-block differences with uncertainty intervals.
+- Analyze decision time separately with a model suitable for its distribution.
+- Prespecify exclusions (e.g. incomplete sessions, failed attention checks); publish counts and reasons.
+- Do not treat all decisions as independent or use a simple per-decision t-test.
+- Do not use overlap/non-overlap of separate confidence intervals as the sole test of a difference.
+
+## 9. Ethics and participant safeguards
+
+Do not recruit participants until the college's applicable research/ethics approval and informed-consent requirements are clarified. Participation must be voluntary. Use no real credentials, personal files, production databases or harmful commands. Collect minimal participant information, pseudonymize records, define retention/deletion, and publish aggregate results only.
+
+## 10. Threats to validity
+
+- **Construct validity:** synthetic SQLite policy violations are not a complete proxy for real command harm.
+- **Ecological validity:** triggers/cascades are one class of hidden effects; shell, filesystem and API actions differ.
+- **Oracle validity:** table-scope and row-budget policies are human-authored; a wrong policy produces wrong labels.
+- **Display validity:** a report can omit facts or overstate what the oracle measured; each displayed claim must map to an observed state diff.
+- **Learning and fatigue:** item order and repeated patterns may influence decisions.
+- **Population:** student participants may not generalize to professional developers/admins.
+- **Researcher degrees of freedom:** item generation, balancing, exclusions and endpoints must be frozen before confirmatory collection.
+
+## 11. Current implementation boundary
+
+Implemented on the prototype branch: in-memory simulator, deterministic table/schema diff, task policy checks, six synthetic scenarios, CLI, metrics helpers and unit tests. Not implemented: participant UI, consent workflow, study data collection, sample-size simulation, agent integration or a validated benchmark.
+
+## 12. Stop/go criteria before human study
+
+- [ ] Prior-art review includes Caper, YoloFS, CCL and adjacent human-oversight work.
+- [ ] Every scenario has a task-specific policy documented before the ground-truth label.
+- [ ] Independent reviewers agree on labels and explain disagreements.
+- [ ] Oracle limits and failure cases are documented.
+- [ ] Pilot is approved through the applicable institutional process.
+- [ ] Analysis and exclusions are preregistered before confirmatory data collection.
