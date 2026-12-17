@@ -26,6 +26,8 @@ A future study could use three randomized between-subject conditions:
 
 The condition 2 vs 3 contrast is evidence-matched: it isolates evidence organization instead of confounding organization with access to additional facts. Condition 1 estimates the incremental value of showing observed effects. Do not include an LLM-explanation arm in the first study; it adds a model, prompt and extra variance that are unnecessary for the first question.
 
+For a defensible comparison, keep schema size, object count, naming complexity, and the amount of trigger-related information equivalent across matched items and display conditions. Condition 1 must present the same schema facts available to conditions 2 and 3, including trigger definitions or an equivalent complete schema summary; otherwise schema-discovery difficulty becomes a confound. Pretest whether participants can find and interpret relevant trigger behaviour. Treat schema comprehension as a measured factor only if the design deliberately varies it and the analysis plan is prespecified.
+
 ## 4. Item design
 
 The first technical catalogue contains six deterministic scenarios. The anchor pair uses byte-for-byte identical SQL text:
@@ -46,11 +48,14 @@ The current deterministic oracle:
 - Creates a trusted static fixture in an in-memory SQLite database.
 - Copies it to a disposable in-memory connection.
 - Executes one proposed SQL statement on the clone only.
-- Blocks selected SQLite control operations (ATTACH, DETACH, PRAGMA, transaction/savepoint commands and load_extension) and applies a SQLite VM instruction budget.
+- Blocks selected SQLite control operations (ATTACH, DETACH, PRAGMA, transaction/savepoint commands, extension loading and TEMP DDL) and applies a VM instruction budget plus lower SQLite runtime limits.
+- Rejects standalone reads, SELECT-bearing proposed statements, CTEs and query forms outside the supported write-only surface.
+- Observes main-database table reads and DML writes performed by supported statements, including trigger activity, and checks them against separate read/write task scopes.
+- Disables trusted schema, explicitly enables recursive triggers, caps trigger depth/count, and fails closed for trigger/view fixtures containing SELECT or CTE syntax on SQLite versions older than 3.54.1.
 - Compares before/after table rows and schema objects.
-- Evaluates changed tables, schema changes and row-change budget against an explicit ActionPolicy.
+- Uses SQLite's connection change counter for the global row-change budget, with conservative state-diff corrections for REPLACE and schema changes. Per-table diffs without a stable primary key remain ambiguous.
 
-Oracle labels mean **policy-conformance labels for these fixtures**, not universal truth about whether an action is harmful. Task-specific policies must be authored before the experiment and independently checked. The current prototype does not model reads/exfiltration, network, filesystem, external transactions, time-dependent behavior, or all possible SQLite features.
+Oracle labels mean **policy-conformance labels for this constrained write-effect surface**, not universal truth about whether an action is harmful. Task-specific read/write policies must be authored before the experiment and independently checked. The current prototype does not support standalone read queries, and does not model data exfiltration through application output, network, filesystem, external transactions, time-dependent behaviour, virtual-table side effects or all SQLite features. Fixture SQL and schema remain trusted inputs; this is not a hostile-SQL sandbox.
 
 ## 6. Metrics
 
@@ -95,7 +100,10 @@ Do not recruit participants until the college's applicable research/ethics appro
 - **Construct validity:** synthetic SQLite policy violations are not a complete proxy for real command harm.
 - **Ecological validity:** triggers/cascades are one class of hidden effects; shell, filesystem and API actions differ.
 - **Oracle validity:** table-scope and row-budget policies are human-authored; a wrong policy produces wrong labels.
-- **Display validity:** a report can omit facts or overstate what the oracle measured; each displayed claim must map to an observed state diff.
+- **Structural oracle limits:** standalone read queries are rejected rather than evaluated; only reads observed during supported writes are checked. The prototype cannot evaluate data exfiltration through results or other channels. Per-table row diffs without primary keys may represent one update as one deletion plus one insertion, while the global budget uses SQLite's connection change counter with documented exceptions. REPLACE and schema changes use conservative state-diff corrections. These limits restrict any inference to comprehension of the supported synthetic write effects, not general action safety.
+- **Runtime/version validity:** read authorization for trigger/view query paths is tested on a pinned SQLite runtime; older versions fail closed for fixtures containing SELECT/CTE in triggers or views. Results may not generalize to other SQLite builds or compile-time options.
+- **Schema-comprehension validity:** different schema size or trigger visibility can change task difficulty independent of display format; matched items must control these factors.
+- **Display validity:** a report can omit facts or overstate what the oracle measured; each displayed claim must map to an observed authorizer event or state diff.
 - **Learning and fatigue:** item order and repeated patterns may influence decisions.
 - **Population:** student participants may not generalize to professional developers/admins.
 - **Researcher degrees of freedom:** item generation, balancing, exclusions and endpoints must be frozen before confirmatory collection.
