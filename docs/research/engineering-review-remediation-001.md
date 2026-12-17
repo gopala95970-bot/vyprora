@@ -44,11 +44,11 @@
 Environment: Python 3.13.5 with SQLite 3.46.1.
 
 - `python -m pytest -q`: 39 passed, 1 skipped.
-- The skipped test requires SQLite >=3.54.1 to verify trigger SELECT read authorization; the old-runtime fail-closed test passes on the local runtime.
+- The single local skip requires SQLite >=3.54.1 to verify trigger SELECT read authorization; the old-runtime fail-closed test passes on the local runtime. FTS5 is not enabled in the local linked SQLite 3.46.1 build, so its module-specific fixture test skips locally; CI explicitly enables FTS5 and runs that test successfully.
 - `python -m vyprora demo`: 6/6 scenarios matched.
 - `python -m compileall -q src tests`: passed.
 
-The local test environment uses Python 3.13.5 / SQLite 3.46.1, so the positive trigger-SELECT authorization test is skipped by design; the older-runtime fail-closed test passes. The latest local run after the VACUUM and authorizer-pattern tests reports 39 passed, 1 skipped, the deterministic demo 6/6, and compileall success. A prior GitHub Actions run built SQLite 3.55.0, verified that Python loaded that exact runtime, and passed 36 tests with one skip for the optional FTS5 module at branch commit `5168103db5320d751503cd34fc94fb203b413321`. A final full CI run for the latest code must be checked before handoff.
+The local test environment uses Python 3.13.5 / SQLite 3.46.1, so the positive trigger-SELECT authorization test is skipped by design; the older-runtime fail-closed test passes. The latest local run after the VACUUM and authorizer-pattern tests reports 39 passed, 1 skipped, the deterministic demo 6/6, and compileall success. GitHub Actions run [50145495690](https://github.com/gopala95970-bot/vyprora/actions/runs/50145495690) built SQLite 3.55.0 with FTS5 enabled, verified that Python loaded that exact runtime, passed **40 tests with no skips**, and matched all 6/6 deterministic demo scenarios. The run's test log reported `40 passed in 0.11s`.
 
 ## Remaining limitations / not claimed fixed
 
