@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, "feat/**", "fix/**"]
   pull_request:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**"]
 
 permissions:
   contents: read
@@ -33,14 +33,44 @@ jobs:
           make -j2
           make install
           echo "LD_LIBRARY_PATH=$HOME/.local/sqlite/lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
-      - name: Verify SQLite runtime
+      - name: Verify loaded SQLite runtime and FTS5
         run: |
           python - <<'PY'
+          import _sqlite3
           import sqlite3
-          print(f"Python sqlite3 runtime: {sqlite3.sqlite_version}")
-          assert sqlite3.sqlite_version_info >= (3, 54, 1), (
-              "SQLite 3.54.1 or newer is required for trigger/view SELECT tests"
+          import subprocess
+          from pathlib import Path
+
+          assert sqlite3.sqlite_version_info == (3, 55, 0), (
+              f"Expected pinned SQLite 3.55.0, got {sqlite3.sqlite_version}"
           )
+          dependency_output = subprocess.run(
+              ["ldd", _sqlite3.__file__],
+              check=True,
+              capture_output=True,
+              text=True,
+          ).stdout
+          sqlite_lines = [
+              line for line in dependency_output.splitlines()
+              if "libsqlite3.so" in line and "=>" in line
+          ]
+          assert len(sqlite_lines) == 1, (
+              "Could not identify exactly one dynamically loaded libsqlite3 dependency: "
+              + dependency_output
+          )
+          loaded_library = Path(
+              sqlite_lines[0].split("=>", 1)[1].split("(", 1)[0].strip()
+          ).resolve()
+          build_prefix = (Path.home() / ".local" / "sqlite").resolve()
+          assert build_prefix == loaded_library or build_prefix in loaded_library.parents, (
+              f"Python loaded SQLite from {loaded_library}, not {build_prefix}"
+          )
+          with sqlite3.connect(":memory:") as connection:
+              connection.execute("CREATE VIRTUAL TABLE fts_probe USING fts5(content)")
+              connection.execute("DROP TABLE fts_probe")
+          print(f"Python sqlite3 runtime: {sqlite3.sqlite_version}")
+          print(f"Loaded SQLite shared library: {loaded_library}")
+          print("FTS5 module: enabled")
           PY
       - name: Install package and test dependencies
         run: python -m pip install -e ".[test]"
