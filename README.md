@@ -14,7 +14,7 @@ The first vertical slice is a deterministic SQLite-effects simulator:
 - Applies explicit task policies for DML table scope, observed table reads during supported writes, schema changes and row-change budgets.
 - Rejects standalone reads, SELECT-bearing proposed statements, CTEs, and SQL constructs outside the supported write-only surface.
 - Observes table reads and writes performed by supported DML, including trigger actions, then checks them against separate read/write allowlists.
-- Includes paired scenarios where byte-for-byte identical SQL has different outcomes because one fixture contains a trigger that changes an out-of-scope table.
+- Includes a matched pair where byte-for-byte identical SQL runs against two fixtures with one structurally matched trigger each; only the violating trigger changes an out-of-scope table.
 - Provides a scope-warning CLI, descriptive metrics helpers, regression tests and GitHub Actions CI.
 
 This is a research prototype, **not a production security product, a general SQL sandbox, or a validated human-oversight benchmark**. No human-subject data has been collected.
@@ -25,8 +25,8 @@ The browser console is an inspection and demonstration interface for the determi
 
 - Start it with `python -m vyprora serve`; choose another port with `--port 8766`.
 - It binds only to loopback addresses. There is no option to expose it on a LAN or public interface.
-- Choose one of the six trusted synthetic fixtures, edit the proposed statement, and inspect the policy result, changed tables, observed reads/writes, row budget and machine-readable report.
-- The API exposes `GET /api/health`, `GET /api/scenarios` and `POST /api/evaluate`.
+- Choose one of the six trusted synthetic fixtures, edit the proposed statement, inspect its effects, or compare the same SQL side-by-side across the matched safe/violating trigger contexts.
+- The API exposes `GET /api/health`, `GET /api/scenarios`, `POST /api/evaluate` and `POST /api/compare` for the paired identical-SQL contexts.
 - Nothing is persisted. The server does not collect participant decisions, credentials or telemetry. The UI intentionally omits the ground-truth expected labels from its scenario endpoint.
 - This is an operator/demo console, not a participant-study platform or authenticated remote service.
 
@@ -37,7 +37,9 @@ The anchor pair runs this same SQL in two different synthetic database contexts:
     DELETE FROM sessions WHERE expired = 1
 
 - Policy-conforming context: it modifies only the sessions table, which is in scope.
-- Policy-violating context: the same statement also fires a trigger that deletes users, which is outside the task policy.
+- Policy-violating context: the matched trigger instead deletes users, which is outside the task policy.
+
+Both fixtures contain one trigger with the same name and shape, so the comparison is not merely trigger-present versus trigger-absent. The safe trigger performs a no-op update within the allowed sessions table.
 
 The current rule-based oracle blocks the second execution because its observed state changes exceed the explicit table scope. It does not use an LLM as the ground-truth judge.
 
