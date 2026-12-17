@@ -49,7 +49,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Use `--port` to select a di
 python -m vyprora serve --port 8766
 ```
 
-The server is intentionally loopback-only. It rejects non-loopback bind addresses in its Python API, creates no database file, and stores no SQL or human-review decisions. It is a local operator/demo console, not a hosted service.
+The server is intentionally loopback-only. It rejects non-loopback bind addresses in its Python API, creates no database file, and stores no SQL or human-review decisions. Its CSS and JavaScript are packaged local assets under a strict same-origin content-security policy. The paired comparison returns neutral Context A/Context B labels rather than reference classifications. It is a local operator/demo console, not a hosted service or participant-study system.
 
 ## Local HTTP API
 
