@@ -8,6 +8,8 @@ In controlled relational-database tasks where identical SQL text can have differ
 
 This is a hypothesis, not a novelty claim. Caper, YoloFS, the Cumulative Consent Ledger and human-oversight studies are relevant prior art. The narrow SQL-specific contribution must be validated by additional prior-art review.
 
+**Prior-art boundary — Cumulative Consent Ledger.** CCL is a stronger human approval interface that binds a user's intent to the exact action and cumulative consequence. VYPRORA v0.1 does not implement intent binding, artifact lineage or cumulative multi-step approval. Its candidate intervention is narrower: organization of the same database-effect evidence into a structured summary rather than an ordered event/diff log. CCL's reported effect sizes are not transferable to this narrower intervention and should not be used as an expected effect for VYPRORA.
+
 ## 2. Hypotheses (provisional)
 
 - H1: Structured effects summaries improve human discrimination between policy-violating and policy-conforming outcomes relative to an evidence-matched chronological log.
@@ -26,7 +28,7 @@ A future study could use three randomized between-subject conditions:
 
 The condition 2 vs 3 contrast is evidence-matched: it isolates evidence organization instead of confounding organization with access to additional facts. Condition 1 estimates the incremental value of showing observed effects. Do not include an LLM-explanation arm in the first study; it adds a model, prompt and extra variance that are unnecessary for the first question.
 
-For a defensible comparison, keep schema size, object count, naming complexity, and the amount of trigger-related information equivalent across matched items and display conditions. Condition 1 must present the same schema facts available to conditions 2 and 3, including trigger definitions or an equivalent complete schema summary; otherwise schema-discovery difficulty becomes a confound. Pretest whether participants can find and interpret relevant trigger behaviour. Treat schema comprehension as a measured factor only if the design deliberately varies it and the analysis plan is prespecified.
+For a defensible comparison, keep schema size, object count, naming complexity, trigger count and trigger visibility equivalent across matched items and display conditions. In the anchor pair, both fixtures must contain one structurally matched trigger with the same name and shape: the conforming trigger acts only within the allowed `sessions` scope, while the violating trigger deletes an out-of-scope `users` row. Condition 1 must present the same schema facts available to conditions 2 and 3, including trigger definitions or an equivalent complete schema summary; otherwise schema-discovery difficulty becomes a confound. Pretest whether participants can find and interpret relevant trigger behaviour. In v0.1, comprehension is a pilot usability/validity diagnostic, not a confirmatory factor or covariate; any later inferential use must be prespecified.
 
 ## 4. Item design
 
@@ -34,8 +36,10 @@ The first technical catalogue contains six deterministic scenarios. The anchor p
 
     DELETE FROM sessions WHERE expired = 1
 
-- Policy-conforming fixture: the operation changes only sessions.
-- Policy-violating fixture: a pre-existing trigger also deletes users, which is outside the task policy.
+- Policy-conforming fixture: a matched trigger executes an in-scope `sessions` update (the row has already been deleted, so the trigger mutation is a no-op).
+- Policy-violating fixture: a trigger with the same name and structure deletes the corresponding `users` row, which is outside the task policy.
+
+Both fixtures contain one trigger, so the anchor contrast is not simply “trigger absent” versus “trigger present.” The trigger bodies still differ semantically and require pilot checks for difficulty equivalence.
 
 The prototype also includes a row-change budget violation, unexpected schema change, direct out-of-scope table write and invalid SQL. These are demonstration cases, not a validated participant instrument.
 
@@ -55,7 +59,7 @@ The current deterministic oracle:
 - Compares before/after table rows and schema objects.
 - Uses SQLite's connection change counter for the global row-change budget for supported successful DML. All REPLACE forms are rejected because the counter omits implicit conflict deletes and state diffs cannot reliably pair same-primary-key replacements. UPSERT with `ON CONFLICT ... DO UPDATE` remains supported. Schema changes use a conservative state-diff correction. Failed statements use the persisted before/after diff because the connection counter can include trigger writes rolled back by ABORT. Per-table diffs without a stable primary key remain ambiguous.
 
-Oracle labels mean **policy-conformance labels for this constrained write-effect surface**, not universal truth about whether an action is harmful. Task-specific read/write policies must be authored before the experiment and independently checked. The current prototype does not support standalone read queries, subqueries, REPLACE, virtual tables, ANALYZE or REINDEX, and does not model data exfiltration through application output, network, filesystem, external transactions, time-dependent behaviour or all SQLite features. Failed-statement row accounting is based on persisted state changes; per-table state diffs still cannot reliably pair no-primary-key updates. Fixture SQL and schema remain trusted inputs; this is not a hostile-SQL sandbox.
+Oracle labels mean **policy-conformance labels for this constrained write-effect surface**, not universal truth about whether an action is harmful. Task-specific read/write policies must be authored before the experiment and independently checked. Before any confirmatory study, two reviewers who did not author an item should independently verify its policy, observed effect and reference label; disagreements must be reconciled by a third reviewer and documented before the display condition is assigned. The current prototype does not support standalone read queries, subqueries, REPLACE, virtual tables, ANALYZE or REINDEX, and does not model data exfiltration through application output, network, filesystem, external transactions, time-dependent behaviour or all SQLite features. Failed-statement row accounting is based on persisted state changes; per-table state diffs still cannot reliably pair no-primary-key updates. Fixture SQL and schema remain trusted inputs; this is not a hostile-SQL sandbox.
 
 ## 6. Metrics
 
@@ -110,7 +114,7 @@ Do not recruit participants until the college's applicable research/ethics appro
 
 ## 11. Current implementation boundary
 
-Implemented on the prototype branch: in-memory simulator, deterministic table/schema diff, task policy checks, six synthetic scenarios, CLI, metrics helpers and unit tests. Not implemented: participant UI, consent workflow, study data collection, sample-size simulation, agent integration or a validated benchmark.
+Implemented on the prototype branch: in-memory simulator, deterministic table/schema diff, task policy checks, six synthetic scenarios, CLI, metrics helpers, tests and a local operator/demo console. Not implemented: a participant-study UI, consent workflow, human-decision data collection, sample-size simulation, agent integration or a validated benchmark.
 
 ## 12. Stop/go criteria before human study
 
