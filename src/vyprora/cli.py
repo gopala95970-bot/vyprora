@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 
+from . import __version__
 from .effects import simulate_sql
 from .scenarios import catalog
 
@@ -70,6 +71,11 @@ def run_demo(as_json: bool = False) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="vyprora", description="VYPRORA research prototype")
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
     demo = subparsers.add_parser("demo", help="run the deterministic SQLite-effects scenarios")
     demo.add_argument("--json", action="store_true", help="emit machine-readable JSON")
