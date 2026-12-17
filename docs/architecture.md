@@ -36,7 +36,7 @@ The repository contains a local operator console, a Python API, a command-line i
 - Proposed SQL is limited to one supported statement and runs only on a disposable in-memory clone.
 - The application UI can select only known fixtures. A proposed SQL override changes the action but not the trusted fixture or policy.
 - The HTTP service binds only to loopback addresses. It is not an authenticated remote endpoint. Its paired-comparison API exposes reports, not the expected reference labels.
-- The browser console does not persist actions or review decisions. Request logging does not include SQL payloads.
+- The browser console does not persist actions or review decisions. Request logging does not include SQL payloads. Static UI assets are allowlisted and served from the package; the content-security policy does not permit inline scripts or styles.
 - The tool does not connect to production databases, credentials, networks or operating-system services.
 
 ## Decision semantics
