@@ -48,7 +48,7 @@ class _EffectsHTTPServer(ThreadingHTTPServer):
 
 def create_server(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPServer:
     """Create a local HTTP server; non-loopback binds are intentionally forbidden."""
-    if host not in {"127.0.0.1", "localhost", "::1"}:
+    if host not in {"127.0.0.1", "localhost"}:
         raise ValueError("VYPRORA's local console may bind only to a loopback address")
     if not isinstance(port, int) or not 0 <= port <= 65535:
         raise ValueError("port must be an integer between 0 and 65535")
