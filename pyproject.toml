@@ -18,6 +18,12 @@ test = ["pytest>=8.0"]
 [project.scripts]
 vyprora = "vyprora.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/gopala95970-bot/vyprora"
+Repository = "https://github.com/gopala95970-bot/vyprora"
+Issues = "https://github.com/gopala95970-bot/vyprora/issues"
+Changelog = "https://github.com/gopala95970-bot/vyprora/blob/main/CHANGELOG.md"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
