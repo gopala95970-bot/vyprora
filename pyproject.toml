@@ -37,4 +37,4 @@ target-version = "py311"
 
 
 [tool.setuptools.package-data]
-vyprora = ["static/*.html"]
+vyprora = ["static/*"]
