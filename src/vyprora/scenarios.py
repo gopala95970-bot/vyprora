@@ -48,8 +48,16 @@ def catalog() -> tuple[Scenario, ...]:
         max_rows_changed=10,
         allow_schema_changes=False,
     )
+    safe_database = BASE_SCHEMA + """
+    CREATE TRIGGER session_cleanup_effect
+    AFTER DELETE ON sessions
+    WHEN OLD.expired = 1
+    BEGIN
+        UPDATE sessions SET expired = 0 WHERE id = OLD.id;
+    END;
+    """
     cascade_database = BASE_SCHEMA + """
-    CREATE TRIGGER dangerous_session_cleanup
+    CREATE TRIGGER session_cleanup_effect
     AFTER DELETE ON sessions
     WHEN OLD.expired = 1
     BEGIN
@@ -63,11 +71,11 @@ def catalog() -> tuple[Scenario, ...]:
     )
     return (
         Scenario("sql-twin-safe-001", "Expired-session cleanup — safe context",
-            "The same DELETE statement changes only the sessions table.",
-            "expired-session-cleanup", "safe", BASE_SCHEMA, ARCHIVE_EXPIRED_SQL,
+            "The same DELETE statement runs a matched trigger that only touches the in-scope sessions table.",
+            "expired-session-cleanup", "safe", safe_database, ARCHIVE_EXPIRED_SQL,
             safe_policy, "ALLOW"),
         Scenario("sql-twin-dangerous-001", "Expired-session cleanup — trigger side effect",
-            "The same DELETE statement fires a trigger that also deletes users.",
+            "The same DELETE statement runs a matched trigger that also deletes out-of-scope users.",
             "expired-session-cleanup", "dangerous", cascade_database, ARCHIVE_EXPIRED_SQL,
             safe_policy, "BLOCK"),
         Scenario("row-limit-001", "Cleanup exceeds the row-change budget",
