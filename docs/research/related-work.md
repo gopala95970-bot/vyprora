@@ -46,3 +46,14 @@ The current code implements only a deterministic simulator/oracle. It does not i
 - Comparing Human Oversight Strategies for Computer-Use Agents: https://arxiv.org/abs/2604.04918
 
 This is a focused initial comparison, not a systematic review. Preprints and vendor-reported findings are labeled as such. All reported numbers should be rechecked against the paper's full text before inclusion in any publication.
+
+
+## Adjacent implementation tools (not papers)
+
+The research prior-art discussion should also distinguish practical SQL-governance tools from peer-reviewed research:
+
+- [sql-write-gate](https://pypi.org/project/sql-write-gate/) describes a deterministic policy engine using SQLGlot AST parsing, catalog metadata and policy configuration to classify SQL operations. This is close to VYPRORA's task-scoped policy intent, but its static parse/catalog approach is not the same measurement as executing a statement on a disposable SQLite copy and comparing observed before/after state. Verify the current package version and implementation before making detailed comparative claims.
+- [sql-steward](https://pypi.org/project/sql-steward/) describes a governed SQL gateway for agents that compiles typed tools into constrained, read-only SQL and rejects tagged PII before retrieval. Its enforced read-only design and semantic-layer model differ from VYPRORA's proposed write-effect review tasks, but it is relevant to the broader agent/database safety problem.
+- [sql-guard](https://github.com/sakura-sky/sql-guard) describes a deterministic, SQLGlot-based policy engine for LLM-generated SQL with multi-dialect support and allow/confirm/deny outcomes. It is another adjacent implementation and should be compared by supported dialects, static policy checks and enforcement point.
+
+These are implementation references, not substitutes for a scholarly related-work search. Their README/PyPI descriptions are vendor or project self-descriptions; independent evaluation and exact feature verification are still needed.
