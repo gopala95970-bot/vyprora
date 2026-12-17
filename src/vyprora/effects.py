@@ -191,6 +191,16 @@ def _install_sqlite_guard(connection: sqlite3.Connection, max_vm_steps: int) -> 
         getattr(sqlite3, "SQLITE_PRAGMA", -102),
         getattr(sqlite3, "SQLITE_TRANSACTION", -103),
         getattr(sqlite3, "SQLITE_SAVEPOINT", -104),
+        # The current report snapshots main.sqlite_schema. Deny temporary DDL
+        # until temp-schema effects are included in the observed-state model.
+        getattr(sqlite3, "SQLITE_CREATE_TEMP_INDEX", -106),
+        getattr(sqlite3, "SQLITE_CREATE_TEMP_TABLE", -107),
+        getattr(sqlite3, "SQLITE_CREATE_TEMP_TRIGGER", -108),
+        getattr(sqlite3, "SQLITE_CREATE_TEMP_VIEW", -109),
+        getattr(sqlite3, "SQLITE_DROP_TEMP_INDEX", -110),
+        getattr(sqlite3, "SQLITE_DROP_TEMP_TABLE", -111),
+        getattr(sqlite3, "SQLITE_DROP_TEMP_TRIGGER", -112),
+        getattr(sqlite3, "SQLITE_DROP_TEMP_VIEW", -113),
     }
 
     def authorizer(
