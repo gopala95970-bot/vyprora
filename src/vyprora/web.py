@@ -16,7 +16,9 @@ from .scenarios import catalog
 
 
 MAX_REQUEST_BYTES = 1_100_000
-STATIC_INDEX = Path(__file__).with_name("static") / "index.html"
+STATIC_DIR = Path(__file__).with_name("static")
+STATIC_INDEX = STATIC_DIR / "index.html"
+STATIC_ASSETS = {"app.js": "text/javascript; charset=utf-8", "styles.css": "text/css; charset=utf-8"}
 
 
 def _scenario_payload() -> list[dict[str, Any]]:
@@ -65,9 +67,9 @@ def create_server(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPSer
             self.send_header("Cache-Control", "no-store")
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'self'; style-src 'self' 'unsafe-inline'; "
-                "script-src 'self' 'unsafe-inline'; connect-src 'self'; "
-                "base-uri 'none'; frame-ancestors 'none'",
+                "default-src 'self'; style-src 'self'; script-src 'self'; "
+                "connect-src 'self'; object-src 'none'; base-uri 'none'; "
+                "frame-ancestors 'none'",
             )
 
         def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
@@ -96,6 +98,19 @@ def create_server(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPSer
                     )
                     return
                 self._send_bytes(200, "text/html; charset=utf-8", body)
+                return
+            if path.startswith("/static/"):
+                asset_name = path.removeprefix("/static/")
+                content_type = STATIC_ASSETS.get(asset_name)
+                if content_type is None:
+                    self._not_found()
+                    return
+                try:
+                    body = (STATIC_DIR / asset_name).read_bytes()
+                except OSError:
+                    self._not_found()
+                    return
+                self._send_bytes(200, content_type, body)
                 return
             if path == "/api/health":
                 self._send_json(
