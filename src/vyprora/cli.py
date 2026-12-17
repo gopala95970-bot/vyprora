@@ -8,6 +8,16 @@ from .effects import simulate_sql
 from .scenarios import catalog
 
 
+def _port_number(value: str) -> int:
+    try:
+        port = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("port must be an integer") from exc
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("port must be between 1 and 65535")
+    return port
+
+
 SCOPE_WARNING = (
     "Scope: controlled SQLite write-effects research prototype; not a security boundary. "
     "Standalone reads, SELECT-bearing SQL, external side effects and hostile fixtures "
@@ -66,7 +76,7 @@ def main() -> int:
     serve = subparsers.add_parser(
         "serve", help="start the loopback-only local Effects Observatory"
     )
-    serve.add_argument("--port", type=int, default=8765, help="local HTTP port (default: 8765)")
+    serve.add_argument("--port", type=_port_number, default=8765, help="local HTTP port (default: 8765)")
     args = parser.parse_args()
     if args.command == "demo":
         return run_demo(args.json)
