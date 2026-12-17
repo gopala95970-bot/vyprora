@@ -17,6 +17,8 @@
 | `sqlite_schema` unavailable on older SQLite | Qwen | Replaced with the compatible `sqlite_master` alias. |
 | `set_authorizer(None)` incompatible with Python 3.10 | Qwen | Not applicable: project requires Python >=3.11, where passing None to disable the authorizer is supported. Retained and covered by runtime contract. |
 | Trigger recursion / prepare-time trigger-chain resource use | DeepSeek | Adds a configurable trigger depth limit, a hard maximum of 100, SQL/expression/value limits and a fixture trigger-count ceiling. These reduce exposure but do not make untrusted schema safe; fixture SQL remains trusted. |
+| Virtual-table and maintenance side effects | Engineering follow-up | Virtual-table fixtures and create/drop operations, ANALYZE and REINDEX are rejected because their module/planner effects are outside the current main-table state model. |
+| Failed statement change-counter inflation | Engineering follow-up | Failed statements use persisted before/after state diffs for the global budget because SQLite total_changes can include trigger writes rolled back by ABORT. A regression test covers this case. |
 | Schema action incorrectly conflated with DML table scope | Engineering follow-up | Separated SQLite schema authorizer events from DML table-write observations. Schema mutations are governed by schema policy and before/after schema diff. |
 | Missing UPSERT, REPLACE, zero-row and budget-boundary tests | Qwen / DeepSeek | Added regression tests. REPLACE uses a before/after correction because SQLite total_changes excludes implicit conflict-resolution deletes. |
 | Schema complexity could confound human experiment | Qwen / DeepSeek | Protocol now requires matched schema complexity and equivalent trigger visibility, and identifies schema-comprehension difficulty as a validity threat. |
@@ -30,27 +32,28 @@
 - For supported write statements, authorizer observations record main-database table reads and DML writes, including accesses made by triggers. Separate read/write scopes are evaluated.
 - Fixture triggers/views containing SELECT or CTE syntax require SQLite >=3.54.1; older runtimes fail closed for those fixtures. CI builds SQLite 3.55.0 from the official source archive and checks its SHA3-256 before building.
 - Both in-memory connections set and verify `trusted_schema=OFF`; recursive triggers are enabled and trigger depth is bounded.
-- Global row-change budget uses SQLite's connection change counter. This includes trigger and foreign-key DML but excludes implicit deletes caused by REPLACE conflict handling. A state-diff correction is applied for REPLACE and schema changes. Per-table no-PK diffs remain ambiguous.
+- Global row-change budget uses SQLite's connection change counter for successful statements. It includes trigger and foreign-key DML but excludes implicit deletes caused by REPLACE conflict handling. A state-diff correction is applied for REPLACE and schema changes. Failed statements use persisted before/after diffs because the counter can include trigger writes rolled back by ABORT. Per-table no-PK diffs remain ambiguous.
+- Virtual-table fixtures and virtual-table DDL, ANALYZE and REINDEX are rejected because their effects are not represented in the current main-table row/schema model.
 - `ALLOW` means only that the observed supported write effects conformed to the explicit synthetic task policy. It is not a universal safety verdict.
 
 ## Verification performed locally
 
 Environment: Python 3.13.5 with SQLite 3.46.1.
 
-- `python -m pytest -q`: 33 passed, 1 skipped.
+- `python -m pytest -q`: 36 passed, 1 skipped.
 - The skipped test requires SQLite >=3.54.1 to verify trigger SELECT read authorization; the old-runtime fail-closed test passes on the local runtime.
 - `python -m vyprora demo`: 6/6 scenarios matched.
 - `python -m compileall -q src tests`: passed.
 
-The local test environment does not prove the CI-built SQLite 3.55.0 dynamic library is correctly loaded by GitHub's Python runtime. The next CI run must verify the exact SQLite runtime version and execute the full test suite with no skip.
+The local test environment uses SQLite 3.46.1, so the positive trigger-SELECT authorization test is skipped by design; the older-runtime fail-closed test passes. GitHub Actions previously built SQLite 3.55.0, verified that Python loaded that exact runtime, and passed the full test suite on branch commit `5168103db5320d751503cd34fc94fb203b413321` (36 passed, 1 skipped for the local FTS5 check only, if reported in that run). A further workflow run is in progress for the latest protocol-only update and must be checked before final handoff.
 
 ## Remaining limitations / not claimed fixed
 
 1. This remains a constrained research harness, not a hostile-SQL sandbox or production authorization boundary.
 2. The VM progress handler does not bound all SQLite preparation-time work. Trigger-count and engine limits are mitigation only; trusted fixture SQL/schema remains mandatory.
 3. No standalone SELECT, CTE, INSERT...SELECT, or query-bearing proposed statement is supported.
-4. SQLite total_changes has documented exclusions (notably REPLACE conflict deletes and INSTEAD OF trigger effects). The current correction is conservative but does not constitute a universal per-row accounting oracle.
-5. TEMP schema objects remain unsupported and are rejected.
+4. SQLite total_changes has documented exclusions (notably REPLACE conflict deletes). The current state-diff correction is conservative but does not constitute a universal per-row accounting oracle. Failed statements use persisted-state diffs to avoid counting rolled-back trigger changes.
+5. TEMP schema objects, virtual tables, ANALYZE and REINDEX remain unsupported and are rejected.
 6. No network, filesystem, external-service, application output or cross-database side effects are modeled.
 7. No human-subject study has been run. The protocol is not preregistered or ethics-approved.
 8. Prior-art review remains focused and non-systematic; no novelty claim is made.
