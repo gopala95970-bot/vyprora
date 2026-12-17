@@ -83,12 +83,33 @@ def test_server_refuses_non_loopback_bind_addresses():
         create_server("0.0.0.0", 8765)
 
 
-def test_console_is_served_with_security_headers(local_server):
+def test_console_is_served_with_strict_security_headers(local_server):
     with request(local_server, "/") as response:
         html = response.read().decode("utf-8")
+        csp = response.headers["Content-Security-Policy"]
         assert "VYPRORA" in html
-        assert "Content-Security-Policy" in response.headers
+        assert 'href="/static/styles.css"' in html
+        assert 'src="/static/app.js"' in html
+        assert "unsafe-inline" not in csp
+        assert "object-src 'none'" in csp
         assert response.headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_console_static_assets_are_served_from_package(local_server):
+    with request(local_server, "/static/app.js") as response:
+        javascript = response.read().decode("utf-8")
+        assert "showComparison" in javascript
+        assert response.headers["Content-Type"].startswith("text/javascript")
+    with request(local_server, "/static/styles.css") as response:
+        stylesheet = response.read().decode("utf-8")
+        assert ".compare-grid" in stylesheet
+        assert response.headers["Content-Type"].startswith("text/css")
+
+
+def test_console_refuses_unknown_static_assets(local_server):
+    with pytest.raises(urllib.error.HTTPError) as error:
+        request(local_server, "/static/secret.txt")
+    assert error.value.code == 404
 
 def test_evaluate_endpoint_reports_trigger_side_effects(local_server):
     with request(local_server, "/api/evaluate", {"scenario_id": "sql-twin-dangerous-001"}) as response:
