@@ -19,6 +19,8 @@
 | Trigger recursion / prepare-time trigger-chain resource use | DeepSeek | Adds a configurable trigger depth limit, a hard maximum of 100, SQL/expression/value limits and a fixture trigger-count ceiling. These reduce exposure but do not make untrusted schema safe; fixture SQL remains trusted. |
 | Virtual-table and maintenance side effects | Engineering follow-up | Virtual-table fixtures and create/drop operations, ANALYZE, REINDEX and VACUUM/VACUUM INTO are rejected because their module/planner effects are outside the current main-table state model. |
 | Failed statement change-counter inflation | Engineering follow-up | Failed statements use persisted before/after state diffs for the global budget because SQLite total_changes can include trigger writes rolled back by ABORT. A regression test covers this case. |
+| Filesystem output via VACUUM INTO | Engineering follow-up | VACUUM and VACUUM INTO are rejected before SQLite execution because VACUUM INTO can create an external database file from the in-memory clone. A tmp_path test verifies that no output file is created. |
+| Known RIGHT/FULL JOIN USING authorizer bypass query shapes | DeepSeek / engineering follow-up | Added regression cases for both forms, plus INSERT...SELECT; proposed query-bearing actions are rejected before prepare on every runtime.
 | Schema action incorrectly conflated with DML table scope | Engineering follow-up | Separated SQLite schema authorizer events from DML table-write observations. Schema mutations are governed by schema policy and before/after schema diff. |
 | Missing UPSERT, REPLACE, zero-row and budget-boundary tests | Qwen / DeepSeek | Added regression tests. REPLACE uses a before/after correction because SQLite total_changes excludes implicit conflict-resolution deletes. |
 | Schema complexity could confound human experiment | Qwen / DeepSeek | Protocol now requires matched schema complexity and equivalent trigger visibility, and identifies schema-comprehension difficulty as a validity threat. |
@@ -33,19 +35,20 @@
 - Fixture triggers/views containing SELECT or CTE syntax require SQLite >=3.54.1; older runtimes fail closed for those fixtures. CI builds SQLite 3.55.0 from the official source archive and checks its SHA3-256 before building.
 - Both in-memory connections set and verify `trusted_schema=OFF`; recursive triggers are enabled and trigger depth is bounded.
 - Global row-change budget uses SQLite's connection change counter for successful statements. It includes trigger and foreign-key DML but excludes implicit deletes caused by REPLACE conflict handling. A state-diff correction is applied for REPLACE and schema changes. Failed statements use persisted before/after diffs because the counter can include trigger writes rolled back by ABORT. Per-table no-PK diffs remain ambiguous.
-- Virtual-table fixtures and virtual-table DDL, ANALYZE, REINDEX and VACUUM/VACUUM INTO are rejected because their effects are not represented in the current main-table row/schema model.
+- Virtual-table fixtures and virtual-table DDL, ANALYZE, REINDEX and VACUUM/VACUUM INTO are rejected because their effects are not represented in the current main-table row/schema model; VACUUM INTO can also write a file.
+- Regression tests cover the two documented JOIN USING read-authorizer bypass shapes and INSERT...SELECT; all are rejected as unsupported read/query forms before SQLite prepares the proposed statement.
 - `ALLOW` means only that the observed supported write effects conformed to the explicit synthetic task policy. It is not a universal safety verdict.
 
 ## Verification performed locally
 
 Environment: Python 3.13.5 with SQLite 3.46.1.
 
-- `python -m pytest -q`: 36 passed, 1 skipped.
+- `python -m pytest -q`: 39 passed, 1 skipped.
 - The skipped test requires SQLite >=3.54.1 to verify trigger SELECT read authorization; the old-runtime fail-closed test passes on the local runtime.
 - `python -m vyprora demo`: 6/6 scenarios matched.
 - `python -m compileall -q src tests`: passed.
 
-The local test environment uses SQLite 3.46.1, so the positive trigger-SELECT authorization test is skipped by design; the older-runtime fail-closed test passes. GitHub Actions previously built SQLite 3.55.0, verified that Python loaded that exact runtime, and passed the full test suite on branch commit `5168103db5320d751503cd34fc94fb203b413321` (36 passed, 1 skipped for the local FTS5 check only, if reported in that run). A further workflow run is in progress for the latest protocol-only update and must be checked before final handoff.
+The local test environment uses Python 3.13.5 / SQLite 3.46.1, so the positive trigger-SELECT authorization test is skipped by design; the older-runtime fail-closed test passes. The latest local run after the VACUUM and authorizer-pattern tests reports 39 passed, 1 skipped, the deterministic demo 6/6, and compileall success. A prior GitHub Actions run built SQLite 3.55.0, verified that Python loaded that exact runtime, and passed 36 tests with one skip for the optional FTS5 module at branch commit `5168103db5320d751503cd34fc94fb203b413321`. A final full CI run for the latest code must be checked before handoff.
 
 ## Remaining limitations / not claimed fixed
 
