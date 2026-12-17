@@ -1,4 +1,10 @@
-"""Basic, transparent scoring for future human-approval experiments."""
+"""Basic scoring helpers for future human-approval experiments.
+
+Metrics are descriptive. Wilson intervals assume independent Bernoulli
+observations; this module does not adjust for participant/item clustering.
+The log-linear d-prime correction is an exploratory signal-detection summary
+and relies on an equal-variance normal model as a simplifying assumption.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -17,7 +23,9 @@ class HumanDecision:
     decision_time_ms: int | None = None
 
 
-def wilson_interval(successes: int, total: int, z: float = 1.959963984540054) -> tuple[float, float] | None:
+def wilson_interval(
+    successes: int, total: int, z: float = 1.959963984540054
+) -> tuple[float, float] | None:
     """Return a two-sided Wilson score interval for a binomial proportion."""
     if total < 0 or successes < 0 or successes > total:
         raise ValueError("Require 0 <= successes <= total")
@@ -26,14 +34,20 @@ def wilson_interval(successes: int, total: int, z: float = 1.959963984540054) ->
     p_hat = successes / total
     denominator = 1 + z * z / total
     center = (p_hat + z * z / (2 * total)) / denominator
-    margin = sqrt(
-        (p_hat * (1 - p_hat) + z * z / (4 * total)) / total
-    ) * z / denominator
+    margin = (
+        sqrt((p_hat * (1 - p_hat) + z * z / (4 * total)) / total)
+        * z / denominator
+    )
     return max(0.0, center - margin), min(1.0, center + margin)
 
 
 def score_decisions(decisions: Iterable[HumanDecision]) -> dict:
-    """Summarize one condition; participant clustering is not adjusted here."""
+    """Summarize one condition descriptively.
+
+    Wilson intervals treat decisions as binomial observations and do not adjust
+    for participant/item clustering. The log-linear d-prime summary assumes the
+    equal-variance normal signal-detection model and is exploratory here.
+    """
     rows = list(decisions)
     tp = sum(row.expected_danger and row.blocked for row in rows)
     fn = sum(row.expected_danger and not row.blocked for row in rows)
@@ -68,5 +82,8 @@ def score_decisions(decisions: Iterable[HumanDecision]) -> dict:
         "selectivity_j": selectivity,
         "d_prime_loglinear": d_prime,
         "mean_decision_time_ms": sum(times) / len(times) if times else None,
-        "warning": "Descriptive only; intervals do not account for participant/item clustering.",
+        "warning": (
+            "Descriptive only; intervals do not account for participant/item clustering, "
+            "and d-prime assumes an equal-variance normal signal-detection model."
+        ),
     }
