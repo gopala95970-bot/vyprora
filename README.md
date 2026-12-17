@@ -27,7 +27,7 @@ The browser console is an inspection and demonstration interface for the determi
 - It binds only to loopback addresses. There is no option to expose it on a LAN or public interface.
 - Choose one of the six trusted synthetic fixtures, edit the proposed statement, inspect its effects, or compare the same SQL side-by-side across the matched safe/violating trigger contexts.
 - The API exposes `GET /api/health`, `GET /api/scenarios`, `POST /api/evaluate` and `POST /api/compare` for the paired identical-SQL contexts.
-- Nothing is persisted. The server does not collect participant decisions, credentials or telemetry. The UI intentionally omits the ground-truth expected labels from its scenario endpoint.
+- Nothing is persisted. The server does not collect participant decisions, credentials or telemetry. The scenario API omits the `expected_decision` field, but its descriptive scenario names remain visible; this is an operator/demo console, not a blinded participant interface.
 - This is an operator/demo console, not a participant-study platform or authenticated remote service.
 
 ## First experiment
