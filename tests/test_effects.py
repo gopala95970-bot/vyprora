@@ -413,3 +413,16 @@ def test_schema_ddl_scope_is_separate_from_dml_table_scope():
     assert allowed.write_tables == ()
     assert allowed.schema_changes
 
+
+
+
+def test_schema_ddl_scope_is_separate_from_dml_table_scope():
+    database = "CREATE TABLE sessions (id INTEGER PRIMARY KEY);"
+    allowed = simulate_sql(
+        database,
+        "CREATE TABLE audit (id INTEGER PRIMARY KEY)",
+        ActionPolicy(allowed_tables=frozenset({"sessions"}), allow_schema_changes=True),
+    )
+    assert allowed.decision == "ALLOW"
+    assert allowed.write_tables == ()
+    assert allowed.schema_changes
