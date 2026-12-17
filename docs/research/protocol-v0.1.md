@@ -48,7 +48,7 @@ The current deterministic oracle:
 - Creates a trusted static fixture in an in-memory SQLite database.
 - Copies it to a disposable in-memory connection.
 - Executes one proposed SQL statement on the clone only.
-- Blocks selected SQLite control operations (ATTACH, DETACH, PRAGMA, transaction/savepoint commands, extension loading, virtual-table operations, ANALYZE, REINDEX and TEMP DDL) and applies a VM instruction budget plus lower SQLite runtime limits.
+- Blocks selected SQLite control operations (ATTACH, DETACH, PRAGMA, transaction/savepoint commands, extension loading, virtual-table operations, ANALYZE, REINDEX, VACUUM and TEMP DDL) and applies a VM instruction budget plus lower SQLite runtime limits.
 - Rejects standalone reads, SELECT-bearing proposed statements, CTEs and query forms outside the supported write-only surface.
 - Observes main-database table reads and DML writes performed by supported statements, including trigger activity, and checks them against separate read/write task scopes.
 - Disables trusted schema, explicitly enables recursive triggers, caps trigger depth/count, and fails closed for trigger/view fixtures containing SELECT or CTE syntax on SQLite versions older than 3.54.1.
