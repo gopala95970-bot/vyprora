@@ -29,7 +29,7 @@ jobs:
           PY
           tar -xzf /tmp/sqlite.tar.gz -C /tmp
           cd /tmp/sqlite-autoconf-3550000
-          ./configure --prefix="$HOME/.local/sqlite" --enable-shared --disable-static
+          CFLAGS="-DSQLITE_ENABLE_FTS5" ./configure --prefix="$HOME/.local/sqlite" --enable-shared --disable-static
           make -j2
           make install
           echo "LD_LIBRARY_PATH=$HOME/.local/sqlite/lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
