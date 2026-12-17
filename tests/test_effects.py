@@ -475,3 +475,29 @@ def test_analyze_and_reindex_are_denied():
     assert reindex.decision == "BLOCK"
     assert analyze.violations == ("sqlite_maintenance_commands_not_supported",)
     assert reindex.violations == ("sqlite_maintenance_commands_not_supported",)
+
+
+
+def test_vacuum_and_vacuum_into_are_denied_before_file_output(tmp_path):
+    target = tmp_path / "snapshot.db"
+    database = "CREATE TABLE sessions (id INTEGER PRIMARY KEY); INSERT INTO sessions VALUES (1);"
+    policy = ActionPolicy(allowed_tables=frozenset({"sessions"}), allow_schema_changes=True)
+    plain = simulate_sql(database, "VACUUM", policy)
+    into = simulate_sql(database, f"VACUUM INTO '{target.as_posix()}'", policy)
+    assert plain.decision == "BLOCK"
+    assert into.decision == "BLOCK"
+    assert plain.violations == ("sqlite_vacuum_not_supported",)
+    assert into.violations == ("sqlite_vacuum_not_supported",)
+    assert not target.exists()
+
+
+def test_virtual_table_ddl_is_denied_without_requiring_a_module():
+    report = simulate_sql(
+        "CREATE TABLE sessions (id INTEGER PRIMARY KEY);",
+        "CREATE VIRTUAL TABLE external_data USING module_not_installed(content)",
+        ActionPolicy(allowed_tables=frozenset({"sessions"}), allow_schema_changes=True),
+    )
+    assert report.decision == "BLOCK"
+    assert not report.execution_succeeded
+    assert "execution_failed" in report.violations
+    assert report.schema_changes == ()
