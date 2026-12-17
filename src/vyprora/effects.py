@@ -426,7 +426,8 @@ def simulate_sql(database_sql: str, action_sql: str, policy: ActionPolicy) -> Ef
     """Execute one supported write statement on an in-memory clone and assess its effects.
 
     database_sql must be trusted fixture SQL. Proposed SQL is restricted to
-    one statement and SELECT-bearing actions are rejected. Read accesses caused
+    one statement; SELECT-bearing actions and every REPLACE form are rejected.
+    Read accesses caused
     by supported writes (including fixture triggers) are observed and checked
     against allowed_read_tables. Standalone reads, subqueries and INSERT...
     SELECT are outside this prototype's supported surface.
@@ -476,6 +477,18 @@ def simulate_sql(database_sql: str, action_sql: str, policy: ActionPolicy) -> Ef
             error=(
                 "VACUUM, including VACUUM INTO file output, is outside the supported "
                 "surface because it can perform file-system writes."
+            ),
+        )
+    if "REPLACE" in tokens:
+        return EffectsReport(
+            decision="BLOCK",
+            execution_succeeded=False,
+            sql=action_sql,
+            violations=("replace_not_supported",),
+            error=(
+                "SQLite REPLACE conflict handling can omit implicit deletes from the "
+                "connection change counter. REPLACE statements are unsupported until "
+                "their row effects can be accounted for reliably."
             ),
         )
     if "SELECT" in tokens or (tokens and tokens[0] in {"EXPLAIN", "VALUES", "WITH"}):
@@ -625,11 +638,6 @@ def simulate_sql(database_sql: str, action_sql: str, policy: ActionPolicy) -> Ef
             total_changed = sum(delta.changed_rows_estimate for delta in deltas)
             measurement = "state_diff_after_failed_statement"
 
-        # total_changes excludes implicit deletes caused by REPLACE. Use the
-        # before/after diff as a conservative correction when REPLACE is present.
-        if "REPLACE" in tokens:
-            total_changed = max(total_changed, sum(d.changed_rows_estimate for d in deltas))
-            measurement = "max(sqlite_total_changes_delta, state_diff_for_replace)"
         # DROP TABLE is not reflected in total_changes. If schema changed, use
         # the state diff as a conservative upper bound for this schema action.
         if schema_changes:
