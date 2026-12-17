@@ -7,7 +7,7 @@
 
 VYPRORA must not claim to invent effect previews, safe twins, reversible staging, consequence-oriented approval, or human oversight measurement. Several current works directly cover these concepts.
 
-A narrower question remains plausible: how do human reviewers use deterministic, task-scoped relational-database effect diffs when identical SQL text has different consequences due to triggers or other database context? This is a candidate question, not an established novelty claim.
+A narrower question remains plausible: how do human reviewers use deterministic, task-scoped relational-database effect diffs when identical SQL text has different consequences due to triggers or other database context? This is a candidate question, not an established novelty claim. CCL is the strongest direct human approval-interface prior art in this review; VYPRORA's first candidate study tests a narrower report-organization intervention, not CCL-style intent binding or cumulative artifact lineage. Its effect estimates must not be transferred.
 
 ## Comparison
 
@@ -31,9 +31,9 @@ A narrower question remains plausible: how do human reviewers use deterministic,
 
 ## Candidate research direction (not a novelty claim)
 
-> In controlled relational-database tasks where identical SQL text can have different consequences because of triggers or schema state, does a deterministic, task-scoped effects summary help human reviewers distinguish harmful from safe executions compared with an evidence-matched chronological database event log, without increasing false blocks?
+> In controlled relational-database tasks where identical SQL text can have different consequences because of triggers or schema state, does a deterministic, task-scoped effects summary help human reviewers distinguish policy-violating from policy-conforming executions compared with an evidence-matched chronological database event log, without increasing false blocks?
 
-The current code implements only a deterministic simulator/oracle. It does not implement a reviewer interface or collect human data. The candidate question should be revised after deeper prior-art review and pilot-protocol assessment.
+The current code implements a deterministic simulator/oracle and a local operator/demo console. It does not implement a participant-study interface or collect human data. The candidate question should be revised after deeper prior-art review and pilot-protocol assessment.
 
 ## Primary sources and verification
 
