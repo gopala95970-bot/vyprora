@@ -89,9 +89,13 @@ jobs:
           assert len(wheels) == 1, f"Expected one VYPRORA wheel, found {wheels}"
           with ZipFile(wheels[0]) as archive:
               names = set(archive.namelist())
-          assert "vyprora/static/index.html" in names, (
-              "The packaged distribution is missing the Effects Observatory UI"
-          )
+          required_assets = {
+              "vyprora/static/index.html",
+              "vyprora/static/app.js",
+              "vyprora/static/styles.css",
+          }
+          missing = required_assets - names
+          assert not missing, f"The packaged wheel is missing UI assets: {sorted(missing)}"
           print(f"Verified packaged UI in {wheels[0].name}")
           PY
 
