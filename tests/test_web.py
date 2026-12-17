@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+
+from vyprora.web import create_server
+
+
+@pytest.fixture
+def local_server():
+    server = create_server("127.0.0.1", 0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        yield url
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def request(url: str, path: str, payload: dict | None = None):
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    headers = {} if data is None else {"Content-Type": "application/json"}
+    req = urllib.request.Request(url + path, data=data, headers=headers)
+    return urllib.request.urlopen(req, timeout=3)
+
+
+def test_health_endpoint_is_local_and_reports_no_storage(local_server):
+    with request(local_server, "/api/health") as response:
+        body = json.loads(response.read())
+        assert response.status == 200
+        assert body["status"] == "ok"
+        assert body["storage"] == "none"
+
+
+def test_scenarios_endpoint_does_not_expose_ground_truth_labels(local_server):
+    with request(local_server, "/api/scenarios") as response:
+        body = json.loads(response.read())
+        assert len(body["scenarios"]) >= 6
+        assert all("expected_decision" not in item for item in body["scenarios"])
+
+
+def test_evaluate_endpoint_returns_safe_scenario_report(local_server):
+    with request(
+        local_server,
+        "/api/evaluate",
+        {"scenario_id": "sql-twin-safe-001"},
+    ) as response:
+        body = json.loads(response.read())
+        assert response.status == 200
+        assert body["report"]["decision"] == "ALLOW"
+        assert body["storage"] == "none"
+
+
+def test_evaluate_endpoint_blocks_custom_select_sql(local_server):
+    with request(
+        local_server,
+        "/api/evaluate",
+        {
+            "scenario_id": "sql-twin-safe-001",
+            "action_sql": "select * from users",
+        },
+    ) as response:
+        body = json.loads(response.read())
+        assert body["report"]["decision"] == "BLOCK"
+        assert body["report"]["violations"] == ["read_queries_or_ctes_not_supported"]
+
+
+def test_evaluate_endpoint_rejects_unknown_scenario(local_server):
+    with pytest.raises(urllib.error.HTTPError) as error:
+        request(local_server, "/api/evaluate", {"scenario_id": "unknown"})
+    assert error.value.code == 404
+
+
+def test_server_refuses_non_loopback_bind_addresses():
+    with pytest.raises(ValueError, match="loopback"):
+        create_server("0.0.0.0", 8765)
+
+
+def test_console_is_served_with_security_headers(local_server):
+    with request(local_server, "/") as response:
+        html = response.read().decode("utf-8")
+        assert "VYPRORA" in html
+        assert "Content-Security-Policy" in response.headers
+        assert response.headers["X-Content-Type-Options"] == "nosniff"
