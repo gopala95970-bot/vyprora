@@ -89,3 +89,55 @@ def test_console_is_served_with_security_headers(local_server):
         assert "VYPRORA" in html
         assert "Content-Security-Policy" in response.headers
         assert response.headers["X-Content-Type-Options"] == "nosniff"
+
+def test_evaluate_endpoint_reports_trigger_side_effects(local_server):
+    with request(local_server, "/api/evaluate", {"scenario_id": "sql-twin-dangerous-001"}) as response:
+        body = json.loads(response.read())
+        assert response.status == 200
+        assert body["report"]["decision"] == "BLOCK"
+        assert "users" in body["report"]["write_tables"]
+        assert any(
+            item.startswith("out_of_scope_table_change:users")
+            for item in body["report"]["violations"]
+        )
+
+
+def test_evaluate_endpoint_rejects_replace_operations(local_server):
+    with request(
+        local_server,
+        "/api/evaluate",
+        {
+            "scenario_id": "sql-twin-safe-001",
+            "action_sql": "INSERT OR REPLACE INTO sessions(id, user_id, expired) VALUES (101, 1, 0)",
+        },
+    ) as response:
+        body = json.loads(response.read())
+        assert body["report"]["decision"] == "BLOCK"
+        assert body["report"]["violations"] == ["replace_not_supported"]
+
+
+def test_evaluate_endpoint_rejects_unexpected_request_fields(local_server):
+    with pytest.raises(urllib.error.HTTPError) as error:
+        request(
+            local_server,
+            "/api/evaluate",
+            {"scenario_id": "sql-twin-safe-001", "expected_decision": "ALLOW"},
+        )
+    assert error.value.code == 400
+
+
+def test_evaluate_endpoint_requires_json_content_type(local_server):
+    req = urllib.request.Request(
+        local_server + "/api/evaluate",
+        data=b'{"scenario_id":"sql-twin-safe-001"}',
+        headers={"Content-Type": "text/plain"},
+    )
+    with pytest.raises(urllib.error.HTTPError) as error:
+        urllib.request.urlopen(req, timeout=3)
+    assert error.value.code == 415
+
+
+def test_server_rejects_invalid_ports():
+    with pytest.raises(ValueError, match="port"):
+        create_server("127.0.0.1", 70000)
+
