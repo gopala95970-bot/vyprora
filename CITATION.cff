@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use VYPRORA in research or engineering work, please cite this software."
+title: "VYPRORA: A Research Prototype for Reviewing AI-Agent Database Effects"
+type: software
+authors:
+  - family-names: "Krishnan"
+    given-names: "Gopala"
+version: 0.2.0
+date-released: 2026-12-18
+license: MIT
+repository-code: "https://github.com/gopala95970-bot/vyprora"
+abstract: >-
+  VYPRORA is an open-source research prototype for studying deterministic,
+  task-scoped database effects and human review of AI-agent actions. Its
+  current implementation provides a constrained SQLite write-effects
+  simulator, synthetic matched-context scenarios, a local operator console,
+  command-line interface, and reproducible tests.
+keywords:
+  - AI agent oversight
+  - SQLite
+  - software safety
+  - human-computer interaction
+  - reproducible research
