@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vyprora"
-version = "0.1.0"
+version = "0.2.0"
 description = "A reproducible research prototype for evaluating the effects and oversight of AI-agent actions."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -28,3 +28,7 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+
+[tool.setuptools.package-data]
+vyprora = ["static/*.html"]
