@@ -501,3 +501,24 @@ def test_virtual_table_ddl_is_denied_without_requiring_a_module():
     assert not report.execution_succeeded
     assert "execution_failed" in report.violations
     assert report.schema_changes == ()
+
+
+
+def test_known_read_authorizer_bypass_query_shapes_are_rejected_preflight():
+    database = """
+    CREATE TABLE users (id INTEGER PRIMARY KEY, secret TEXT);
+    CREATE TABLE public_data (id INTEGER PRIMARY KEY, label TEXT);
+    INSERT INTO users VALUES (1, 'private');
+    INSERT INTO public_data VALUES (1, 'visible');
+    """
+    policy = ActionPolicy(allowed_tables=frozenset({"public_data"}))
+    statements = [
+        "SELECT secret FROM users RIGHT JOIN public_data USING(id)",
+        "SELECT secret FROM users FULL JOIN public_data USING(id)",
+        "INSERT INTO public_data(id, label) SELECT id, secret FROM users",
+    ]
+    for sql in statements:
+        report = simulate_sql(database, sql, policy)
+        assert report.decision == "BLOCK", sql
+        assert not report.execution_succeeded, sql
+        assert report.violations == ("read_queries_or_ctes_not_supported",), sql
