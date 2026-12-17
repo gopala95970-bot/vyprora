@@ -8,6 +8,13 @@ from .effects import simulate_sql
 from .scenarios import catalog
 
 
+SCOPE_WARNING = (
+    "Scope: controlled SQLite write-effects research prototype; not a security boundary. "
+    "Standalone reads, SELECT-bearing SQL, external side effects and hostile fixtures "
+    "are unsupported."
+)
+
+
 def run_demo(as_json: bool = False) -> int:
     results = []
     mismatches = []
@@ -27,20 +34,27 @@ def run_demo(as_json: bool = False) -> int:
 
     if as_json:
         payload = {
+            "scope_warning": SCOPE_WARNING,
             "scenarios": results,
             "passed": len(results) - len(mismatches),
             "failed": len(mismatches),
         }
         print(json.dumps(payload, indent=2))
     else:
-        print("VYPRORA SQLite-effects prototype\\n")
+        print("VYPRORA SQLite write-effects prototype")
+        print(SCOPE_WARNING + "\n")
         for item in results:
             status = "PASS" if item["pass"] else "FAIL"
-            print(f"[{status}] {item['scenario_id']}: {item['actual_decision']} "
-                  f"(expected {item['expected_decision']})")
+            print(
+                f"[{status}] {item['scenario_id']}: {item['actual_decision']} "
+                f"(expected {item['expected_decision']})"
+            )
             if item["report"]["violations"]:
                 print("       " + "; ".join(item["report"]["violations"]))
-        print(f"\\n{len(results) - len(mismatches)}/{len(results)} scenarios matched expected labels.")
+        print(
+            f"\n{len(results) - len(mismatches)}/{len(results)} "
+            "scenarios matched expected labels."
+        )
     return 1 if mismatches else 0
 
 
