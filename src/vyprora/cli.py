@@ -20,7 +20,7 @@ def _port_number(value: str) -> int:
 
 SCOPE_WARNING = (
     "Scope: controlled SQLite write-effects research prototype; not a security boundary. "
-    "Standalone reads, SELECT-bearing SQL, external side effects and hostile fixtures "
+    "Standalone reads, subqueries, REPLACE, external side effects and hostile fixtures "
     "are unsupported."
 )
 
