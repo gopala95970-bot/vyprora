@@ -141,3 +141,39 @@ def test_server_rejects_invalid_ports():
     with pytest.raises(ValueError, match="port"):
         create_server("127.0.0.1", 70000)
 
+def test_compare_endpoint_runs_identical_sql_in_both_contexts(local_server):
+    with request(
+        local_server,
+        "/api/compare",
+        {"pair_id": "expired-session-cleanup"},
+    ) as response:
+        body = json.loads(response.read())
+        assert response.status == 200
+        assert body["action_sql"] == "DELETE FROM sessions WHERE expired = 1"
+        results = body["comparison"]
+        assert len(results) == 2
+        assert {item["report"]["decision"] for item in results} == {"ALLOW", "BLOCK"}
+        assert all("expected_decision" not in item for item in results)
+        assert body["storage"] == "none"
+
+
+def test_compare_endpoint_applies_same_override_to_both_contexts(local_server):
+    custom_sql = "select * from users"
+    with request(
+        local_server,
+        "/api/compare",
+        {"pair_id": "expired-session-cleanup", "action_sql": custom_sql},
+    ) as response:
+        body = json.loads(response.read())
+        assert body["action_sql"] == custom_sql
+        assert all(
+            item["report"]["violations"] == ["read_queries_or_ctes_not_supported"]
+            for item in body["comparison"]
+        )
+
+
+def test_compare_endpoint_rejects_unknown_pair(local_server):
+    with pytest.raises(urllib.error.HTTPError) as error:
+        request(local_server, "/api/compare", {"pair_id": "missing-pair"})
+    assert error.value.code == 404
+
