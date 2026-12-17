@@ -15,6 +15,7 @@ from typing import Iterable
 
 @dataclass(frozen=True)
 class HumanDecision:
+    """One review decision; expected_danger is a policy-violation label, not universal harm."""
     participant_id: str
     condition: str
     item_id: str
