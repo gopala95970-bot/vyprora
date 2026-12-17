@@ -60,6 +60,9 @@ def test_multiple_statements_are_rejected():
     report = simulate_sql(BASE_SCHEMA, "DELETE FROM sessions; DELETE FROM users", policy)
     assert report.decision == "BLOCK"
     assert not report.execution_succeeded
+    assert "execution_failed" in report.violations
+    assert report.error is not None
+    assert report.error.startswith("ProgrammingError:")
 
 
 def test_attach_and_pragma_are_denied():
@@ -116,6 +119,29 @@ def test_insert_select_is_rejected_even_on_older_sqlite_runtimes():
     assert report.decision == "BLOCK"
     assert report.violations == ("read_queries_or_ctes_not_supported",)
 
+
+
+def test_lowercase_select_subquery_is_rejected():
+    report = simulate_sql(
+        BASE_SCHEMA,
+        "update sessions set expired = (select 0 from users where users.id = sessions.user_id)",
+        ActionPolicy(allowed_tables=frozenset({"sessions"})),
+    )
+    assert report.decision == "BLOCK"
+    assert not report.execution_succeeded
+    assert report.violations == ("read_queries_or_ctes_not_supported",)
+
+
+def test_flat_multi_row_insert_remains_supported():
+    database = "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL);"
+    report = simulate_sql(
+        database,
+        "INSERT INTO notes(id, body) VALUES (1, 'a'), (2, 'b')",
+        ActionPolicy(allowed_tables=frozenset({"notes"}), max_rows_changed=2),
+    )
+    assert report.decision == "ALLOW"
+    assert report.execution_succeeded
+    assert report.total_rows_changed_estimate == 2
 
 def test_select_inside_string_literal_is_not_mistaken_for_a_query():
     database = "CREATE TABLE messages (body TEXT);"
@@ -274,21 +300,28 @@ def test_upsert_counts_as_one_changed_row():
     assert report.table_deltas[0].rows_updated == 1
 
 
-def test_replace_conflict_is_counted_using_state_diff_correction():
+@pytest.mark.parametrize(
+    "action_sql",
+    [
+        "INSERT OR REPLACE INTO contacts(id, email) VALUES (1, 'new@example.test')",
+        "INSERT OR REPLACE INTO contacts(id, email) VALUES (2, 'a@example.test')",
+        "REPLACE INTO contacts(id, email) VALUES (1, 'new@example.test')",
+    ],
+)
+def test_replace_actions_fail_closed_until_row_effects_are_accountable(action_sql):
     database = """
     CREATE TABLE contacts (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL);
     INSERT INTO contacts VALUES (1, 'a@example.test');
     """
     report = simulate_sql(
         database,
-        "INSERT OR REPLACE INTO contacts(id, email) VALUES (2, 'a@example.test')",
+        action_sql,
         ActionPolicy(allowed_tables=frozenset({"contacts"}), max_rows_changed=1),
     )
     assert report.decision == "BLOCK"
-    assert report.total_rows_changed_estimate == 2
-    assert report.row_change_measurement == "max(sqlite_total_changes_delta, state_diff_for_replace)"
-
-
+    assert not report.execution_succeeded
+    assert report.violations == ("replace_not_supported",)
+    assert report.total_rows_changed_estimate == 0
 def test_trusted_schema_is_off_and_recursive_triggers_are_explicitly_enabled():
     connection = sqlite3.connect(":memory:")
     try:
