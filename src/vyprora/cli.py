@@ -63,9 +63,18 @@ def main() -> int:
     subparsers = parser.add_subparsers(dest="command", required=True)
     demo = subparsers.add_parser("demo", help="run the deterministic SQLite-effects scenarios")
     demo.add_argument("--json", action="store_true", help="emit machine-readable JSON")
+    serve = subparsers.add_parser(
+        "serve", help="start the loopback-only local Effects Observatory"
+    )
+    serve.add_argument("--port", type=int, default=8765, help="local HTTP port (default: 8765)")
     args = parser.parse_args()
     if args.command == "demo":
         return run_demo(args.json)
+    if args.command == "serve":
+        from .web import serve_local
+
+        serve_local(args.port)
+        return 0
     return 2
 
 
