@@ -9,7 +9,7 @@
 - Trusted-fixture, trigger-depth, SQL-size and VM execution limits.
 - Six synthetic scenarios, including identical SQL with different trigger consequences.
 - CLI demo with JSON output.
-- Loopback-only browser Effects Observatory and JSON API, with no persistence.
+- Loopback-only browser Effects Observatory with single-action preview and side-by-side matched-context comparison; JSON API and no persistence.
 - Descriptive metrics helpers and a research protocol that states validity threats.
 - Regression tests and CI pinned to SQLite 3.55.0 with loaded-library and FTS5 checks.
 
