@@ -52,7 +52,7 @@ function showComparison(data) {
   const grid=byId('comparison'); grid.replaceChildren(); grid.hidden=false;
   data.comparison.forEach(item=>{
     const card=document.createElement('article'); card.className='compare-card';
-    const heading=document.createElement('h3'); heading.textContent=item.title; card.append(heading);
+    const heading=document.createElement('h3'); heading.textContent=item.context; card.append(heading);
     const badge=document.createElement('span');
     badge.className='decision '+(item.report.decision==='ALLOW'?'allow':'block');
     badge.textContent=item.report.decision; card.append(badge);
