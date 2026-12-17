@@ -341,19 +341,21 @@ def _install_sqlite_guard(
         getattr(sqlite3, "SQLITE_DROP_TEMP_TRIGGER", -112),
         getattr(sqlite3, "SQLITE_DROP_TEMP_VIEW", -113),
     }
-    write_actions = {
+    dml_write_actions = {
         getattr(sqlite3, "SQLITE_INSERT", -200),
         getattr(sqlite3, "SQLITE_UPDATE", -201),
         getattr(sqlite3, "SQLITE_DELETE", -202),
     }
-    for name in (
-        "SQLITE_CREATE_INDEX", "SQLITE_CREATE_TABLE", "SQLITE_CREATE_TRIGGER",
-        "SQLITE_CREATE_VIEW", "SQLITE_CREATE_VTABLE", "SQLITE_DROP_INDEX",
-        "SQLITE_DROP_TABLE", "SQLITE_DROP_TRIGGER", "SQLITE_DROP_VIEW",
-        "SQLITE_DROP_VTABLE", "SQLITE_ALTER_TABLE", "SQLITE_REINDEX", "SQLITE_ANALYZE",
-    ):
-        if hasattr(sqlite3, name):
-            write_actions.add(getattr(sqlite3, name))
+    schema_actions = {
+        getattr(sqlite3, name)
+        for name in (
+            "SQLITE_CREATE_INDEX", "SQLITE_CREATE_TABLE", "SQLITE_CREATE_TRIGGER",
+            "SQLITE_CREATE_VIEW", "SQLITE_CREATE_VTABLE", "SQLITE_DROP_INDEX",
+            "SQLITE_DROP_TABLE", "SQLITE_DROP_TRIGGER", "SQLITE_DROP_VIEW",
+            "SQLITE_DROP_VTABLE", "SQLITE_ALTER_TABLE", "SQLITE_REINDEX", "SQLITE_ANALYZE",
+        )
+        if hasattr(sqlite3, name)
+    }
 
     def authorizer(
         action: int,
@@ -377,7 +379,7 @@ def _install_sqlite_guard(
                 observations["read_tables"].add(str(arg1))
         if action == getattr(sqlite3, "SQLITE_SELECT", -204):
             observations["select_seen"] = True
-        if action in write_actions:
+        if action in dml_write_actions:
             if (
                 arg1
                 and not str(arg1).startswith("sqlite_")
@@ -386,15 +388,9 @@ def _install_sqlite_guard(
             ):
                 observations["write_tables"].add(str(arg1))
             observations["write_seen"] = True
-        elif action in {
-            getattr(sqlite3, name, -300 - index)
-            for index, name in enumerate((
-                "SQLITE_CREATE_INDEX", "SQLITE_CREATE_TABLE", "SQLITE_CREATE_TRIGGER",
-                "SQLITE_CREATE_VIEW", "SQLITE_CREATE_VTABLE", "SQLITE_DROP_INDEX",
-                "SQLITE_DROP_TABLE", "SQLITE_DROP_TRIGGER", "SQLITE_DROP_VIEW",
-                "SQLITE_DROP_VTABLE", "SQLITE_ALTER_TABLE", "SQLITE_REINDEX", "SQLITE_ANALYZE",
-            ))
-        }:
+        elif action in schema_actions:
+            # Schema DDL is governed by allow_schema_changes and the schema diff,
+            # not by the DML table-write allowlist.
             observations["write_seen"] = True
         return sqlite3.SQLITE_OK
 
