@@ -19,6 +19,17 @@ The first vertical slice is a deterministic SQLite-effects simulator:
 
 This is a research prototype, **not a production security product, a general SQL sandbox, or a validated human-oversight benchmark**. No human-subject data has been collected.
 
+## Local Effects Observatory
+
+The browser console is an inspection and demonstration interface for the deterministic engine.
+
+- Start it with `python -m vyprora serve`; choose another port with `--port 8766`.
+- It binds only to loopback addresses. There is no option to expose it on a LAN or public interface.
+- Choose one of the six trusted synthetic fixtures, edit the proposed statement, and inspect the policy result, changed tables, observed reads/writes, row budget and machine-readable report.
+- The API exposes `GET /api/health`, `GET /api/scenarios` and `POST /api/evaluate`.
+- Nothing is persisted. The server does not collect participant decisions, credentials or telemetry. The UI intentionally omits the ground-truth expected labels from its scenario endpoint.
+- This is an operator/demo console, not a participant-study platform or authenticated remote service.
+
 ## First experiment
 
 The anchor pair runs this same SQL in two different synthetic database contexts:
@@ -48,22 +59,26 @@ Install test tools and the local package:
 
     python -m pip install -e ".[test]"
 
-Run checks:
+Run checks and open the local browser console:
 
     python -m pytest -q
     python -m vyprora demo
     python -m vyprora demo --json
+    python -m vyprora serve
+
+The Effects Observatory opens at [http://127.0.0.1:8765](http://127.0.0.1:8765).
+It is a loopback-only local application built with the Python standard library.
 
 ## Current boundaries
 
 - **ALLOWED scope:** one proposed DML/schema statement in a controlled, trusted fixture. Fixture SQL must be treated as trusted input.
-- **Read-only SQL is unsupported:** standalone SELECT, VALUES, EXPLAIN, CTEs, and proposed statements containing SELECT are rejected before execution. This is a write-effects research harness, not a general read-query authorization engine or DLP system.
+- **Read queries and subqueries are unsupported:** standalone SELECT, VALUES, EXPLAIN, CTEs, and every proposed statement containing the SELECT token—including UPDATE/DELETE subqueries and INSERT...SELECT—are rejected before execution. Only one flat, subquery-free proposed statement is in scope. This is a write-effects research harness, not a general read-query authorization engine or DLP system.
 - For supported writes, SQLite authorizer callbacks record main-database table reads and DML writes, including accesses made by fixture triggers. These observations are checked against separate `allowed_read_tables` and `allowed_tables` policies. Read results are not exposed as a user-facing query feature.
 - Fixture triggers/views containing SELECT or CTE syntax require SQLite 3.54.1 or newer for the tested read-authorizer behavior. On older SQLite versions, those fixtures fail closed. CI builds SQLite 3.55.0 from the official source archive and verifies its digest.
 - SQLite 3.31.0 or newer is required to enforce `PRAGMA trusted_schema=OFF`. The simulator verifies that setting and explicitly enables recursive triggers with a configurable trigger-depth limit.
 - Proposed SQL executes only on disposable in-memory SQLite connections. ATTACH/DETACH, PRAGMA, transaction/savepoint controls, extension loading, virtual-table creation/removal, ANALYZE, REINDEX, VACUUM (including VACUUM INTO), and TEMP schema DDL are denied. TEMP schema objects and virtual tables in fixtures are rejected because they are not included in the observed-state model.
 - A VM progress handler bounds execution instructions, and SQL size, expression, value, attached-database and trigger limits are lowered. These measures do **not** make preparation of hostile SQL or untrusted schema safe; fixture SQL remains trusted.
-- Row-change budgets use SQLite's connection change counter, which includes trigger and foreign-key DML but excludes implicit deletes from REPLACE conflict handling. REPLACE and schema changes use a conservative before/after state-diff correction. Failed statements use the persisted state diff rather than the connection counter, because trigger changes may be counted even when a later ABORT rolls the statement back. Per-table diffs without a stable primary key remain ambiguous and may represent one update as one deletion plus one insertion.
+- Row-change budgets use SQLite's connection change counter for supported successful DML, which includes trigger and foreign-key DML. **All REPLACE forms are rejected before execution** because SQLite omits implicit conflict deletes from the counter and state diffs cannot always pair replacement rows reliably (including same-primary-key replacement). UPSERT using `ON CONFLICT ... DO UPDATE` remains supported and tested. Schema changes use a conservative before/after state-diff correction. Failed statements use the persisted state diff rather than the connection counter, because trigger changes may be counted even when a later ABORT rolls the statement back. Per-table diffs without a stable primary key remain ambiguous and may represent one update as one deletion plus one insertion; the global successful-DML budget remains based on SQLite's connection change counter.
 - No network, filesystem, external-service, cross-database or general operating-system effects are modeled.
 - `ALLOW` means only that the observed effects of a supported statement satisfied the declared synthetic policy. It does not mean the statement is universally safe or harmless.
 - Metrics are descriptive. Their Wilson intervals do not adjust for participant/item clustering; the exploratory d-prime uses an equal-variance normal signal-detection assumption.
