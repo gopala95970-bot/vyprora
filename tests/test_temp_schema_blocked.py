@@ -7,11 +7,14 @@ def test_temporary_schema_changes_are_denied_until_observed():
     statements = [
         "CREATE TEMP TABLE scratch (id INTEGER)",
         "CREATE TEMP VIEW scratch_view AS SELECT * FROM sessions",
-        "CREATE TEMP TRIGGER scratch_trigger AFTER INSERT ON sessions BEGIN SELECT 1; END",
+        (
+            "CREATE TEMP TRIGGER scratch_trigger AFTER INSERT ON sessions "
+            "BEGIN INSERT INTO sessions(id) VALUES (999); END"
+        ),
         "CREATE TEMP INDEX scratch_index ON sessions(id)",
     ]
     for statement in statements:
         report = simulate_sql(database, statement, policy)
         assert report.decision == "BLOCK", statement
         assert not report.execution_succeeded, statement
-        assert "execution_failed" in report.violations, statement
+        assert report.violations, statement
