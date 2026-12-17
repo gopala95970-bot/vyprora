@@ -113,7 +113,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPSer
                 return
             self._not_found()
 
-                def _handle_compare(self, payload: dict[str, Any]) -> None:
+        def _handle_compare(self, payload: dict[str, Any]) -> None:
             if set(payload) - {"pair_id", "action_sql"}:
                 self._send_json(
                     400,
