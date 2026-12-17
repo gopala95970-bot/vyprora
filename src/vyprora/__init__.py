@@ -3,4 +3,4 @@
 from .effects import ActionPolicy, EffectsReport, simulate_sql
 
 __all__ = ["ActionPolicy", "EffectsReport", "simulate_sql"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
