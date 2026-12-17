@@ -22,7 +22,8 @@ select:focus,textarea:focus{border-color:#8293ff;box-shadow:0 0 0 3px #8293ff22}
 .desc{font-size:13px;line-height:1.6;color:#a8b6cb;background:#0b1423;border:1px solid #26364f;border-radius:10px;padding:13px}
 .policy{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.chip{padding:6px 9px;background:#17243a;border:1px solid #2b3e5e;color:#b9c9e4;border-radius:100px;font-size:11px}
 button{border:0;border-radius:10px;padding:12px 16px;background:linear-gradient(120deg,#858fff,#4bc6cd);color:#07101c;font-weight:800;cursor:pointer;font-size:13px}
-button:disabled{opacity:.6;cursor:wait}.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}.hint{font-size:11px;color:#8292ad}
+button:disabled{opacity:.6;cursor:wait}.secondary{background:#1a2941;border:1px solid #354a6c;color:#c7d5ec}.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}.hint{font-size:11px;color:#8292ad}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.compare-card{min-width:0;padding:13px;background:#0a1423;border:1px solid #2a3b57;border-radius:11px}.compare-card h3{font-size:12px;line-height:1.5;margin:0 0 10px;color:#c7d5ec}.compare-card p{font-size:11px;color:#9bacc5;line-height:1.6;margin:8px 0}.compare-card pre{max-height:180px}
 .result-empty{color:#8292a9;line-height:1.6;font-size:13px;padding:20px 0}.result-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .decision{font-weight:900;font-size:13px;letter-spacing:.12em;padding:8px 12px;border-radius:9px}.allow{color:#67e0b1;background:#12382e;border:1px solid #23694e}.block{color:#ff9eaa;background:#3d1b29;border:1px solid #773446}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:13px 0}.metric{padding:12px;background:#0a1423;border:1px solid #26364e;border-radius:11px;min-width:0}.metric small{display:block;color:#8395b0;font-size:10px;text-transform:uppercase;letter-spacing:.08em}.metric strong{display:block;margin-top:8px;font-size:20px;overflow-wrap:anywhere}
@@ -33,7 +34,7 @@ details{margin-top:18px;border-top:1px solid #2a3a55;padding-top:13px}summary{fo
 .notice{margin-top:18px;padding:12px 14px;background:#181f2b;border:1px solid #394458;border-radius:10px;color:#a8b4c7;font-size:11px;line-height:1.6}
 footer{margin-top:24px;color:#65758f;font-size:11px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
 @media(max-width:850px){.grid{grid-template-columns:1fr}header{padding:16px 20px}main{margin-top:26px}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:440px){.metrics{grid-template-columns:1fr 1fr}.metric:last-child{grid-column:span 2}}
+@media(max-width:560px){.compare-grid{grid-template-columns:1fr}}@media(max-width:440px){.metrics{grid-template-columns:1fr 1fr}.metric:last-child{grid-column:span 2}}
 </style>
 </head>
 <body>
@@ -52,7 +53,7 @@ footer{margin-top:24px;color:#65758f;font-size:11px;display:flex;justify-content
       <div id="description" class="desc">Loading scenario details…</div>
       <div id="policy" class="policy"></div>
       <div class="field"><label for="sql">Proposed SQL statement</label><textarea id="sql" spellcheck="false" aria-label="Proposed SQL statement"></textarea></div>
-      <div class="actions"><button id="run">Run effects preview</button><span class="hint">Runs on an isolated in-memory clone</span></div>
+      <div class="actions"><button id="run">Run effects preview</button><button id="compare" class="secondary" disabled>Compare matched contexts</button><span class="hint">Runs on isolated in-memory clones</span></div>
     </section>
     <section class="panel" aria-live="polite">
       <h2>02 / Observed effects</h2>
@@ -71,6 +72,7 @@ footer{margin-top:24px;color:#65758f;font-size:11px;display:flex;justify-content
         <div class="section"><h3>Schema changes</h3><div id="schema" class="pills"></div></div>
         <details><summary>View complete machine-readable report</summary><pre id="raw"></pre></details>
       </div>
+      <div id="comparison" class="compare-grid" hidden></div>
       <div class="notice">A BLOCK is a policy-conformance result for this constrained prototype—not a universal judgment of harm. An ALLOW is not a production authorization or security guarantee.</div>
     </section>
   </div>
@@ -107,10 +109,11 @@ function selectScenario() {
     'Row budget: ' + p.max_rows_changed,
     'Schema changes: ' + (p.allow_schema_changes ? 'yes' : 'no')
   ].forEach(t=>{const e=document.createElement('span');e.className='chip';e.textContent=t;byId('policy').append(e);});
-  byId('result').hidden=true; byId('empty').hidden=false;
+  byId('result').hidden=true; byId('comparison').hidden=true; byId('empty').hidden=false;
+  byId('compare').disabled=!item.pair_id;
 }
 function showReport(data) {
-  const r=data.report; byId('empty').hidden=true; byId('result').hidden=false;
+  const r=data.report; byId('empty').hidden=true; byId('comparison').hidden=true; byId('result').hidden=false;
   byId('scenarioTitle').textContent=data.scenario_title;
   byId('decision').textContent=r.decision; byId('decision').className='decision '+(r.decision==='ALLOW'?'allow':'block');
   byId('execution').textContent=r.execution_succeeded?'Succeeded':'Failed';
@@ -123,6 +126,42 @@ function showReport(data) {
   else r.violations.forEach(v=>{const e=document.createElement('div');e.className='violation';e.textContent=v;violations.append(e);});
   byId('raw').textContent=JSON.stringify(data,null,2);
 }
+
+function showComparison(data) {
+  byId('empty').hidden=true;
+  byId('result').hidden=true;
+  const grid=byId('comparison'); grid.replaceChildren(); grid.hidden=false;
+  data.comparison.forEach(item=>{
+    const card=document.createElement('article'); card.className='compare-card';
+    const heading=document.createElement('h3'); heading.textContent=item.title; card.append(heading);
+    const badge=document.createElement('span');
+    badge.className='decision '+(item.report.decision==='ALLOW'?'allow':'block');
+    badge.textContent=item.report.decision; card.append(badge);
+    const summary=document.createElement('p');
+    summary.textContent='Execution: '+(item.report.execution_succeeded?'succeeded':'failed')+
+      ' · Rows counted: '+item.report.total_rows_changed_estimate+
+      ' · SQLite '+item.report.sqlite_version;
+    card.append(summary);
+    [
+      ['Changed tables',item.report.changed_tables],
+      ['Observed reads',item.report.read_tables],
+      ['Observed writes',item.report.write_tables],
+      ['Violations',item.report.violations]
+    ].forEach(entry=>{
+      const label=document.createElement('p');
+      label.textContent=entry[0]+': '+(entry[1].length?entry[1].join(', '):'none');
+      card.append(label);
+    });
+    const details=document.createElement('details');
+    const summaryNode=document.createElement('summary'); summaryNode.textContent='Full report';
+    const pre=document.createElement('pre'); pre.textContent=JSON.stringify(item.report,null,2);
+    details.append(summaryNode,pre); card.append(details); grid.append(card);
+  });
+  const sql=document.createElement('p'); sql.className='hint';
+  sql.textContent='Identical proposed SQL used in both fixtures: '+data.action_sql;
+  grid.prepend(sql);
+}
+
 byId('run').addEventListener('click',async()=>{
   const button=byId('run');button.disabled=true;button.textContent='Evaluating…';
   try {
@@ -131,6 +170,26 @@ byId('run').addEventListener('click',async()=>{
     showReport(data);
   } catch(error) { byId('empty').hidden=false;byId('empty').textContent=error.message;byId('result').hidden=true; }
   finally { button.disabled=false;button.textContent='Run effects preview'; }
+});
+byId('compare').addEventListener('click',async()=>{
+  const item=scenarios.find(x=>x.scenario_id===byId('scenario').value); if(!item||!item.pair_id) return;
+  const button=byId('compare'); button.disabled=true; button.textContent='Comparing…';
+  try {
+    const response=await fetch('/api/compare',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({pair_id:item.pair_id,action_sql:byId('sql').value})
+    });
+    const data=await response.json(); if(!response.ok) throw new Error(data.message||'Comparison failed');
+    showComparison(data);
+  } catch(error) {
+    byId('empty').hidden=false; byId('empty').textContent=error.message;
+    byId('result').hidden=true; byId('comparison').hidden=true;
+  } finally {
+    button.disabled=false; button.textContent='Compare matched contexts';
+    const selected=scenarios.find(x=>x.scenario_id===byId('scenario').value);
+    button.disabled=!selected||!selected.pair_id;
+  }
 });
 loadScenarios().catch(error=>{byId('empty').textContent=error.message;});
 </script>
