@@ -281,6 +281,14 @@ def _temporary_schema_objects(connection: sqlite3.Connection) -> tuple[str, ...]
     return tuple(f"{kind}:{name}" for kind, name in rows)
 
 
+def _virtual_table_names(connection: sqlite3.Connection) -> tuple[str, ...]:
+    rows = connection.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND upper(COALESCE(sql, '')) LIKE 'CREATE VIRTUAL TABLE%' ORDER BY name"
+    ).fetchall()
+    return tuple(str(row[0]) for row in rows)
+
+
 def _configure_connection(
     connection: sqlite3.Connection, max_trigger_depth: int
 ) -> None:
@@ -340,6 +348,12 @@ def _install_sqlite_guard(
         getattr(sqlite3, "SQLITE_DROP_TEMP_TABLE", -111),
         getattr(sqlite3, "SQLITE_DROP_TEMP_TRIGGER", -112),
         getattr(sqlite3, "SQLITE_DROP_TEMP_VIEW", -113),
+        # Virtual-table modules and planner maintenance have side effects that
+        # are outside the simple main-table state model.
+        getattr(sqlite3, "SQLITE_CREATE_VTABLE", -114),
+        getattr(sqlite3, "SQLITE_DROP_VTABLE", -115),
+        getattr(sqlite3, "SQLITE_ANALYZE", -116),
+        getattr(sqlite3, "SQLITE_REINDEX", -117),
     }
     dml_write_actions = {
         getattr(sqlite3, "SQLITE_INSERT", -200),
@@ -445,6 +459,14 @@ def simulate_sql(database_sql: str, action_sql: str, policy: ActionPolicy) -> Ef
         )
 
     tokens = _sql_tokens(action_sql)
+    if tokens and tokens[0] in {"ANALYZE", "REINDEX"}:
+        return EffectsReport(
+            decision="BLOCK",
+            execution_succeeded=False,
+            sql=action_sql,
+            violations=("sqlite_maintenance_commands_not_supported",),
+            error="ANALYZE and REINDEX maintenance commands are outside the supported SQL surface.",
+        )
     if "SELECT" in tokens or (tokens and tokens[0] in {"EXPLAIN", "VALUES", "WITH"}):
         return EffectsReport(
             decision="BLOCK",
@@ -473,6 +495,18 @@ def simulate_sql(database_sql: str, action_sql: str, policy: ActionPolicy) -> Ef
                     error=(
                         "Trusted fixture defines TEMP schema objects that are not part "
                         f"of the observed-state model: {', '.join(temp_objects)}"
+                    ),
+                )
+            virtual_tables = _virtual_table_names(baseline)
+            if virtual_tables:
+                return EffectsReport(
+                    decision="BLOCK",
+                    execution_succeeded=False,
+                    sql=action_sql,
+                    violations=("fixture_virtual_tables_not_supported",),
+                    error=(
+                        "Virtual-table modules are outside the observed-state model: "
+                        f"{', '.join(virtual_tables)}"
                     ),
                 )
             trigger_count = int(
@@ -573,6 +607,12 @@ def simulate_sql(database_sql: str, action_sql: str, policy: ActionPolicy) -> Ef
         schema_changes = _schema_changes(before_schema, after_schema)
         total_changed = sqlite_total_changes
         measurement = "sqlite_total_changes_delta"
+        if not execution_succeeded:
+            # total_changes may count writes from a statement later rolled back
+            # by ABORT/constraint failure. Use the persisted before/after diff
+            # for failed statements; a FAIL conflict may still retain partial rows.
+            total_changed = sum(delta.changed_rows_estimate for delta in deltas)
+            measurement = "state_diff_after_failed_statement"
 
         # total_changes excludes implicit deletes caused by REPLACE. Use the
         # before/after diff as a conservative correction when REPLACE is present.
