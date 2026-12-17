@@ -173,8 +173,9 @@ def test_compare_endpoint_runs_identical_sql_in_both_contexts(local_server):
         assert body["action_sql"] == "DELETE FROM sessions WHERE expired = 1"
         results = body["comparison"]
         assert len(results) == 2
+        assert [item["context"] for item in results] == ["Context A", "Context B"]
         assert {item["report"]["decision"] for item in results} == {"ALLOW", "BLOCK"}
-        assert all("expected_decision" not in item for item in results)
+        assert all(set(item) == {"context", "report"} for item in results)
         assert body["storage"] == "none"
 
 
