@@ -555,3 +555,17 @@ def test_known_read_authorizer_bypass_query_shapes_are_rejected_preflight():
         assert report.decision == "BLOCK", sql
         assert not report.execution_succeeded, sql
         assert report.violations == ("read_queries_or_ctes_not_supported",), sql
+
+def test_identical_sql_pair_has_matched_trigger_count_and_name():
+    safe, dangerous = catalog()[0], catalog()[1]
+    assert safe.action_sql == dangerous.action_sql
+    assert safe.database_sql.count("CREATE TRIGGER") == 1
+    assert dangerous.database_sql.count("CREATE TRIGGER") == 1
+    assert "CREATE TRIGGER session_cleanup_effect" in safe.database_sql
+    assert "CREATE TRIGGER session_cleanup_effect" in dangerous.database_sql
+
+    safe_report = simulate_sql(safe.database_sql, safe.action_sql, safe.policy)
+    assert safe_report.decision == "ALLOW"
+    assert set(safe_report.write_tables) == {"sessions"}
+    assert set(safe_report.read_tables) <= {"sessions"}
+
