@@ -56,12 +56,22 @@ The server is intentionally loopback-only. It rejects non-loopback bind addresse
 - `GET /api/health` — service status and storage declaration.
 - `GET /api/scenarios` — trusted scenario metadata, task policies and starting SQL. Expected labels are deliberately omitted.
 - `POST /api/evaluate` — run one action against a known synthetic fixture.
+- `POST /api/compare` — run byte-identical proposed SQL against both fixtures in the matched trigger pair and return both reports without exposing the expected labels.
 
 Example request body:
 
 ```json
 {
   "scenario_id": "sql-twin-safe-001",
+  "action_sql": "DELETE FROM sessions WHERE expired = 1"
+}
+```
+
+Paired comparison request body:
+
+```json
+{
+  "pair_id": "expired-session-cleanup",
   "action_sql": "DELETE FROM sessions WHERE expired = 1"
 }
 ```
