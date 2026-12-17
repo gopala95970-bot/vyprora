@@ -15,7 +15,7 @@ The repository contains a local operator console, a Python API, a command-line i
 5. **Observation** — SQLite authorizer callbacks observe main-database reads and DML writes during supported write statements, including trigger activity. Separate read/write allowlists are checked.
 6. **State comparison** — tables and schema objects are inspected before and after execution. SQLite's connection change counter is used for the global successful-DML row budget; failed statements use persisted state differences.
 7. **Decision** — a report is ALLOW only when execution succeeds and the supported observed effects satisfy the declared task policy. Otherwise it is BLOCK.
-8. **Presentation** — the CLI emits human-readable or JSON output. The local Effects Observatory presents the same report in a browser.
+8. **Presentation** — the CLI emits human-readable or JSON output. The local Effects Observatory presents a report or runs the same proposed SQL against both matched trigger contexts side by side.
 
 ## Components
 
@@ -35,7 +35,7 @@ The repository contains a local operator console, a Python API, a command-line i
 - Fixture SQL and schema are trusted inputs. Untrusted fixture DDL is outside the threat model.
 - Proposed SQL is limited to one supported statement and runs only on a disposable in-memory clone.
 - The application UI can select only known fixtures. A proposed SQL override changes the action but not the trusted fixture or policy.
-- The HTTP service binds only to loopback addresses. It is not an authenticated remote endpoint.
+- The HTTP service binds only to loopback addresses. It is not an authenticated remote endpoint. Its paired-comparison API exposes reports, not the expected reference labels.
 - The browser console does not persist actions or review decisions. Request logging does not include SQL payloads.
 - The tool does not connect to production databases, credentials, networks or operating-system services.
 
