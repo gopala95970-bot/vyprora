@@ -62,3 +62,12 @@ Every phase maintains: objective, scope, baseline commit/runtime, work items, an
 - **Complete:** all stated exit criteria are met and evidence is linked.
 
 Never use complete as a synonym for merged, implemented, or tests passing.
+
+
+## Integration baseline
+
+- **Main merge commit:** 4ab0a662e2fb77f373dbd97f5397dd300981547e
+- **Merged implementation PR:** [PR #5](https://github.com/gopala95970-bot/vyprora/pull/5)
+- **Integrated project README:** [README.md](../../README.md)
+- **Pre-integration implementation CI:** [GitHub Actions run #50151357915](https://github.com/gopala95970-bot/vyprora/actions/runs/50151357915) — Ubuntu: 67 passed; Windows: 66 passed, 1 skipped; deterministic demo: 6/6 matched.
+- **Post-integration verification:** a fresh CI run on the current main commit is required; do not treat the earlier run as verification of later documentation/integration commits.
