@@ -312,7 +312,7 @@ Metrics helpers are descriptive research tooling, not validated evidence of huma
 
 ## Security and responsible use
 
-Please read [SECURITY.md](SECURITY.md) before reporting a security concern.
+Please read [SECURITY.md](https://github.com/gopala95970-bot/vyprora/blob/fix/oracle-scope-sqlite-hardening/SECURITY.md) before reporting a security concern.
 
 - Use only trusted synthetic fixtures and non-production data.
 - Do not connect the prototype to personal, customer, or production databases.
@@ -334,7 +334,7 @@ Contributions are welcome, especially:
 
 Before opening a pull request:
 
-1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+1. Read [CONTRIBUTING.md](https://github.com/gopala95970-bot/vyprora/blob/fix/oracle-scope-sqlite-hardening/CONTRIBUTING.md) and [SECURITY.md](https://github.com/gopala95970-bot/vyprora/blob/fix/oracle-scope-sqlite-hardening/SECURITY.md).
 2. Reproduce the issue or describe the proposed change.
 3. Add or update tests for behavior changes.
 4. Run `python -m pytest -q` and `python -m vyprora demo`.
