@@ -195,7 +195,8 @@ def create_server(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPSer
             if path not in {"/api/evaluate", "/api/compare"}:
                 self._not_found()
                 return
-            if not self.headers.get("Content-Type", "").lower().startswith("application/json"):
+            content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+            if content_type != "application/json":
                 self._send_json(
                     415,
                     {"error": "unsupported_media_type", "message": "Send application/json."},
