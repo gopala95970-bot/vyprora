@@ -19,7 +19,7 @@ Establish that the prototype behaves predictably within its declared supported s
 
 ## Current review record
 
-- [Phase 03 Engineering Review 001 — HTTP input validation](../research/phase-03-review-001.md): R-009 is implemented; API boundary tests now cover media type, JSON shape, Content-Length handling, and request-size rejection. Fresh CI verification of the expanded tests is pending.
+- [Phase 03 Engineering Review 001 — HTTP input validation](../research/phase-03-review-001.md): R-009 is implemented and CI-verified on commit `fcd6f87`; API boundary tests cover media type, JSON shape, Content-Length handling, and request-size rejection. [CI run #51076841719](https://github.com/gopala95970-bot/vyprora/actions/runs/51076841719).
 
 ![Phase 03 trust boundary and unsupported effect classes](../../assets/vyprora-phase03-boundary.svg)
 
@@ -48,7 +48,7 @@ These are prototype controls, not proof of safety against hostile SQL or untrust
 | R-006 | HTTP and loopback-only surface | Implemented; review ongoing | Server tests and header assertions |
 | R-007 | SQLite backup does not copy connection-local foreign_keys PRAGMA | Valid finding; fix and regression test added on follow-up branch | Cascade fixture test proves child-table writes are observed |
 | R-008 | Duplicate test function definition masks a duplicate test body | Valid test hygiene finding; duplicate removed on follow-up branch | Unique test-name scan |
-| R-009 | JSON media type accepts prefix lookalikes such as application/jsonp | Implemented on main; awaiting fresh CI verification | Regression tests for application/jsonp rejection and application/json; charset=utf-8 acceptance; [review record](../research/phase-03-review-001.md) |
+| R-009 | JSON media type accepts prefix lookalikes such as application/jsonp | Fixed and CI-verified on `fcd6f87` | Regression tests for application/jsonp rejection and application/json; charset=utf-8 acceptance; [review record](../research/phase-03-review-001.md) |
 
 This is a working register, not a claim that all possible vulnerabilities have been discovered.
 
@@ -59,7 +59,7 @@ This is a working register, not a claim that all possible vulnerabilities have b
 - [ ] Verify no supported SQL path bypasses observed read/write scope.
 - [x] Preserve the trusted fixture's foreign_keys setting across the in-memory backup and test ON DELETE CASCADE effects.
 - [ ] Verify trigger and foreign-key writes are included in policy evaluation across supported cases.
-- [x] Add a regression for SQLite OR FAIL partial persistence and verify the state-diff/budget expectation in CI.
+- [x] Add a regression for SQLite OR FAIL partial persistence; the state-diff/budget expectation passed CI (run #51076841719).
 - [ ] Verify failed statements cannot leave unreported persisted changes across additional conflict modes.
 - [ ] Verify unsupported syntax and SQLite runtime behavior fail closed.
 - [ ] Review schema-diff and row-budget calculations for ambiguous primary-key cases.
@@ -69,7 +69,7 @@ This is a working register, not a claim that all possible vulnerabilities have b
 - [ ] Confirm fixture trust boundary is prominent in CLI, UI, API, and docs.
 - [x] Implement exact application/json media-type matching and regression tests.
 - [x] Add coverage for malformed/non-object JSON, missing/invalid Content-Length, and oversized requests.
-- [ ] Confirm the fresh CI run before closing R-009.
+- [x] Confirm CI for R-009 and the expanded HTTP request-boundary tests (run #51076841719).
 - [ ] Review request size, JSON shape, method handling, error paths, and static path allowlist.
 - [ ] Verify loopback binding and absence of permissive CORS.
 - [ ] Review packaged wheel and clean installation.
