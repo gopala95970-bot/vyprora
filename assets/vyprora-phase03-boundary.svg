@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="720" viewBox="0 0 1600 720" role="img" aria-labelledby="t d">
+<title id="t">VYPRORA Phase 03 trust boundary</title><desc id="d">The implemented prototype accepts trusted synthetic fixture SQL and a restricted proposed statement, runs it in disposable SQLite memory with runtime guards, observes supported table effects, and evaluates a task policy. Untrusted schemas, production data, and external effects are outside the trust boundary.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#080d1a"/><stop offset="1" stop-color="#15142d"/></linearGradient><linearGradient id="line" x2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#67e8f9"/></linearGradient></defs>
+<rect width="1600" height="720" rx="24" fill="url(#bg)"/>
+<text x="70" y="72" fill="#f8f6ff" font-family="Inter,Segoe UI,Arial" font-size="37" font-weight="750">PHASE 03 · TRUST BOUNDARY &amp; FAILURE MODES</text>
+<text x="70" y="112" fill="#aeb8d1" font-family="Inter,Segoe UI,Arial" font-size="20">Controls narrow the supported surface; they do not turn the prototype into a hostile-SQL sandbox.</text>
+<rect x="65" y="160" width="1010" height="470" rx="22" fill="#0d1e29" stroke="#35c6b2" stroke-width="3"/>
+<text x="100" y="205" fill="#8debd5" font-family="Inter,Segoe UI,Arial" font-size="23" font-weight="750">SUPPORTED RESEARCH BOUNDARY</text>
+<g font-family="Inter,Segoe UI,Arial">
+ <rect x="100" y="248" width="270" height="105" rx="14" fill="#152a3b" stroke="#7f69e8" stroke-width="2"/>
+ <text x="235" y="288" text-anchor="middle" fill="#f5f2ff" font-size="20" font-weight="700">Trusted fixture SQL</text><text x="235" y="321" text-anchor="middle" fill="#aebbd5" font-size="16">Synthetic, static schema</text>
+ <rect x="100" y="395" width="270" height="105" rx="14" fill="#152a3b" stroke="#7f69e8" stroke-width="2"/>
+ <text x="235" y="435" text-anchor="middle" fill="#f5f2ff" font-size="20" font-weight="700">Proposed SQL</text><text x="235" y="468" text-anchor="middle" fill="#aebbd5" font-size="16">One restricted statement</text>
+ <path d="M370 300H435V385H480M370 447H435V385" stroke="url(#line)" stroke-width="4" fill="none"/>
+ <rect x="480" y="300" width="260" height="170" rx="16" fill="#17233d" stroke="#9b85ff" stroke-width="2"/>
+ <text x="610" y="344" text-anchor="middle" fill="#f5f2ff" font-size="20" font-weight="750">Disposable SQLite</text><text x="610" y="376" text-anchor="middle" fill="#c3b8ff" font-size="17">trusted_schema OFF</text><text x="610" y="405" text-anchor="middle" fill="#c3b8ff" font-size="17">authorizer + limits</text><text x="610" y="434" text-anchor="middle" fill="#c3b8ff" font-size="17">in-memory clone</text>
+ <path d="M740 385H790" stroke="url(#line)" stroke-width="4"/>
+ <path d="M775 373l15 12-15 12" fill="none" stroke="#67e8f9" stroke-width="4"/>
+ <rect x="790" y="300" width="245" height="170" rx="16" fill="#162c33" stroke="#5bd9c5" stroke-width="2"/>
+ <text x="912" y="344" text-anchor="middle" fill="#f5f2ff" font-size="20" font-weight="750">Observed evidence</text><text x="912" y="376" text-anchor="middle" fill="#9ceada" font-size="17">Read / write events</text><text x="912" y="405" text-anchor="middle" fill="#9ceada" font-size="17">Before / after diff</text><text x="912" y="434" text-anchor="middle" fill="#9ceada" font-size="17">Schema + row estimate</text>
+ <path d="M912 470V525" stroke="#67e8f9" stroke-width="4"/>
+ <rect x="790" y="525" width="245" height="75" rx="14" fill="#1d2940" stroke="#8f7be8" stroke-width="2"/>
+ <text x="912" y="571" text-anchor="middle" fill="#f5f2ff" font-size="20" font-weight="700">Task policy report</text>
+</g>
+<rect x="1110" y="160" width="425" height="470" rx="22" fill="#281923" stroke="#d9798c" stroke-width="3"/>
+<text x="1145" y="205" fill="#ffb1bf" font-family="Inter,Segoe UI,Arial" font-size="23" font-weight="750">OUTSIDE THE BOUNDARY</text>
+<g font-family="Inter,Segoe UI,Arial" fill="#f6e8eb" font-size="19">
+ <text x="1150" y="270">× Untrusted fixture / schema SQL</text>
+ <text x="1150" y="330">× Production or personal databases</text>
+ <text x="1150" y="390">× Filesystem / network / API effects</text>
+ <text x="1150" y="450">× General operating-system actions</text>
+ <text x="1150" y="510">× Remote / multi-user deployments</text>
+ <text x="1150" y="570">× Universal safety or authorization claims</text>
+</g>
+<text x="800" y="680" fill="#9ba8c2" text-anchor="middle" font-family="Inter,Segoe UI,Arial" font-size="17">A successful run means only that supported, observed effects conformed to the declared synthetic task policy.</text>
+</svg>
