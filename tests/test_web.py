@@ -158,6 +158,29 @@ def test_evaluate_endpoint_requires_json_content_type(local_server):
     assert error.value.code == 415
 
 
+def test_evaluate_endpoint_rejects_jsonp_media_type(local_server):
+    req = urllib.request.Request(
+        local_server + "/api/evaluate",
+        data=b'{"scenario_id":"sql-twin-safe-001"}',
+        headers={"Content-Type": "application/jsonp"},
+    )
+    with pytest.raises(urllib.error.HTTPError) as error:
+        urllib.request.urlopen(req, timeout=3)
+    assert error.value.code == 415
+
+
+def test_evaluate_endpoint_accepts_json_with_charset_parameter(local_server):
+    req = urllib.request.Request(
+        local_server + "/api/evaluate",
+        data=b'{"scenario_id":"sql-twin-safe-001"}',
+        headers={"Content-Type": "application/json; charset=utf-8"},
+    )
+    with urllib.request.urlopen(req, timeout=3) as response:
+        body = json.loads(response.read())
+        assert response.status == 200
+        assert body["report"]["decision"] == "ALLOW"
+
+
 def test_server_rejects_invalid_ports():
     with pytest.raises(ValueError, match="port"):
         create_server("127.0.0.1", 70000)
