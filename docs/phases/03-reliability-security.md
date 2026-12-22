@@ -19,7 +19,7 @@ Establish that the prototype behaves predictably within its declared supported s
 
 ## Current review record
 
-- [Phase 03 Engineering Review 001 — HTTP input validation](../research/phase-03-review-001.md): R-009 is implemented with regression coverage; fresh CI verification is pending.
+- [Phase 03 Engineering Review 001 — HTTP input validation](../research/phase-03-review-001.md): R-009 is implemented; API boundary tests now cover media type, JSON shape, Content-Length handling, and request-size rejection. Fresh CI verification of the expanded tests is pending.
 
 ![Phase 03 trust boundary and unsupported effect classes](../../assets/vyprora-phase03-boundary.svg)
 
@@ -66,7 +66,9 @@ This is a working register, not a claim that all possible vulnerabilities have b
 ### P1 — runtime and web surface
 - [ ] Confirm resource limits are applied before proposed execution where possible.
 - [ ] Confirm fixture trust boundary is prominent in CLI, UI, API, and docs.
-- [x] Implement exact application/json media-type matching and regression tests; confirm the fresh CI run before closing R-009.
+- [x] Implement exact application/json media-type matching and regression tests.
+- [x] Add coverage for malformed/non-object JSON, missing/invalid Content-Length, and oversized requests.
+- [ ] Confirm the fresh CI run before closing R-009.
 - [ ] Review request size, JSON shape, method handling, error paths, and static path allowlist.
 - [ ] Verify loopback binding and absence of permissive CORS.
 - [ ] Review packaged wheel and clean installation.
