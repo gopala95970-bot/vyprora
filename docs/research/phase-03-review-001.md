@@ -3,7 +3,7 @@
 **Review date:** 2026-12-22  
 **Target before remediation:** `main` at `26a5d5ec36e2f10d57e31d374d8c3523104f9c19`  
 **Scope:** Static review of the SQLite effects engine, local HTTP boundary, existing security policy, and regression tests.  
-**Status:** One low-severity finding fixed on `main`; fresh CI verification is required before closing the finding.
+**Status:** R-009 fixed and regression-tested; Linux and Windows CI passed on implementation/test commit `fcd6f87`.
 
 > This is an engineering review record, not a security certification. VYPRORA remains a constrained research prototype and must only be used with trusted synthetic fixtures.
 
@@ -66,7 +66,7 @@ Targeted HTTP tests were added to `tests/test_web.py`, and a separate effects-en
 - [Expanded HTTP request-boundary tests](https://github.com/gopala95970-bot/vyprora/commit/d727964fc8c1a2ada80d9080884208e141f17acc)
 - [SQLite OR FAIL partial-persistence regression](https://github.com/gopala95970-bot/vyprora/commit/fcd6f87f534903ab8ff51ce352050d02d2a77540)
 
-**Verification status:** The MIME-type patch passed CI on commit `223164d`. The expanded HTTP request-boundary suite passed CI on commit `d727964`. The additional SQLite `OR FAIL` partial-persistence regression was added in commit `fcd6f87` and requires its own fresh CI result. Do not treat an earlier run as proof for later commits.
+**Verification status:** The MIME-type patch passed CI on commit `223164d`; expanded HTTP request-boundary tests passed on `d727964`; and the SQLite `OR FAIL` partial-persistence regression passed on `fcd6f87`. The complete run on `fcd6f87` passed both `test` (Linux with pinned SQLite 3.55.0 and FTS5) and `windows-compatibility`, including tests, deterministic demo, source compilation, and wheel/UI packaging. [GitHub Actions run #51076841719](https://github.com/gopala95970-bot/vyprora/actions/runs/51076841719). Later commits in this sequence change documentation and SVG assets only; Phase 03 remains open for the broader audit.
 
 ## Controls reviewed
 
