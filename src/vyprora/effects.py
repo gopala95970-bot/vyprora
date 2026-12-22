@@ -509,6 +509,9 @@ def simulate_sql(database_sql: str, action_sql: str, policy: ActionPolicy) -> Ef
         try:
             _configure_connection(baseline, policy.max_trigger_depth)
             baseline.executescript(database_sql)
+            # SQLite connection PRAGMAs are not copied by Connection.backup().
+            # Preserve the fixture's foreign-key enforcement setting explicitly.
+            foreign_keys_enabled = int(baseline.execute("PRAGMA foreign_keys").fetchone()[0])
             temp_objects = _temporary_schema_objects(baseline)
             if temp_objects:
                 return EffectsReport(
@@ -571,6 +574,10 @@ def simulate_sql(database_sql: str, action_sql: str, policy: ActionPolicy) -> Ef
             before_rows = {table: _rows_snapshot(baseline, table) for table in before_tables}
             baseline.backup(working)
             _configure_connection(working, policy.max_trigger_depth)
+            working.execute(f"PRAGMA foreign_keys = {foreign_keys_enabled}")
+            copied_foreign_keys = int(working.execute("PRAGMA foreign_keys").fetchone()[0])
+            if copied_foreign_keys != foreign_keys_enabled:
+                raise RuntimeError("Could not preserve fixture PRAGMA foreign_keys setting in working clone")
         except (sqlite3.Error, RuntimeError) as exc:
             return EffectsReport(
                 decision="BLOCK",
