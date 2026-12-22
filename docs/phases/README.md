@@ -32,6 +32,7 @@ This directory is the source of truth for phase-by-phase planning, engineering w
 - [ ] Re-run tests and deterministic demo on current main.
 - [ ] Audit every path that can return ALLOW.
 - [ ] Verify trigger and foreign-key effects are included in policy evaluation.
+- [x] Add an explicit SQLite OR FAIL partial-persistence regression; CI verification pending.
 - [ ] Verify failed statements cannot leave unreported persisted changes.
 - [ ] Verify unsupported SQL and older SQLite behavior fail closed.
 - [ ] Review resource limits, trusted-schema handling, loopback binding, CSP, and HTTP validation.
