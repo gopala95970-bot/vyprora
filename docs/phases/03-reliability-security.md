@@ -17,6 +17,12 @@ Establish that the prototype behaves predictably within its declared supported s
 - Loopback-only server, HTTP validation, static asset allowlist, and security headers.
 - Independent code review and regression remediation.
 
+## Current review record
+
+- [Phase 03 Engineering Review 001 — HTTP input validation](../research/phase-03-review-001.md): R-009 is implemented with regression coverage; fresh CI verification is pending.
+
+![Phase 03 trust boundary and unsupported effect classes](../../assets/vyprora-phase03-boundary.svg)
+
 ## Existing controls
 
 - Trusted synthetic fixture requirement and disposable in-memory execution.
@@ -42,7 +48,7 @@ These are prototype controls, not proof of safety against hostile SQL or untrust
 | R-006 | HTTP and loopback-only surface | Implemented; review ongoing | Server tests and header assertions |
 | R-007 | SQLite backup does not copy connection-local foreign_keys PRAGMA | Valid finding; fix and regression test added on follow-up branch | Cascade fixture test proves child-table writes are observed |
 | R-008 | Duplicate test function definition masks a duplicate test body | Valid test hygiene finding; duplicate removed on follow-up branch | Unique test-name scan |
-| R-009 | JSON media type accepts prefix lookalikes such as application/jsonp | Fixed on main; MIME essence is now compared exactly while parameters remain accepted | Regression tests for application/jsonp rejection and application/json; charset=utf-8 acceptance |
+| R-009 | JSON media type accepts prefix lookalikes such as application/jsonp | Implemented on main; awaiting fresh CI verification | Regression tests for application/jsonp rejection and application/json; charset=utf-8 acceptance; [review record](../research/phase-03-review-001.md) |
 
 This is a working register, not a claim that all possible vulnerabilities have been discovered.
 
@@ -60,7 +66,7 @@ This is a working register, not a claim that all possible vulnerabilities have b
 ### P1 — runtime and web surface
 - [ ] Confirm resource limits are applied before proposed execution where possible.
 - [ ] Confirm fixture trust boundary is prominent in CLI, UI, API, and docs.
-- [x] Require the exact application/json media type while allowing valid parameters; reject prefix lookalikes such as application/jsonp.
+- [x] Implement exact application/json media-type matching and regression tests; confirm the fresh CI run before closing R-009.
 - [ ] Review request size, JSON shape, method handling, error paths, and static path allowlist.
 - [ ] Verify loopback binding and absence of permissive CORS.
 - [ ] Review packaged wheel and clean installation.
