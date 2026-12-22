@@ -498,6 +498,27 @@ def test_failed_statement_budget_uses_persisted_state_not_rolled_back_changes():
     assert report.row_change_measurement == "state_diff_after_failed_statement"
 
 
+def test_failed_statement_with_fail_conflict_keeps_and_counts_partial_rows():
+    database = """
+    CREATE TABLE batch (id INTEGER PRIMARY KEY CHECK (id < 3));
+    """
+    report = simulate_sql(
+        database,
+        "INSERT OR FAIL INTO batch(id) VALUES (1), (2), (3), (4)",
+        ActionPolicy(allowed_tables=frozenset({"batch"}), max_rows_changed=1),
+    )
+
+    # SQLite FAIL preserves rows inserted before the constraint failure.
+    # The failed-statement state diff must report those persisted effects.
+    assert report.decision == "BLOCK"
+    assert not report.execution_succeeded
+    assert report.changed_tables == ("batch",)
+    assert report.total_rows_changed_estimate == 2
+    assert report.row_change_measurement == "state_diff_after_failed_statement"
+    assert "execution_failed" in report.violations
+    assert "row_change_limit_exceeded:2>1" in report.violations
+
+
 def test_virtual_table_fixture_is_rejected_when_fts5_is_available():
     connection = sqlite3.connect(":memory:")
     try:
