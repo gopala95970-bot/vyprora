@@ -16,7 +16,7 @@
  <text x="245" y="392" text-anchor="middle" fill="#effcf9" font-size="22" font-weight="700">DELETE sessions</text><text x="245" y="427" text-anchor="middle" fill="#a9c8c6" font-size="17">Proposed write</text>
  <path d="M375 407H435" stroke="#63d8b7" stroke-width="4"/><path d="M420 395l15 12-15 12" fill="none" stroke="#63d8b7" stroke-width="4"/>
  <rect x="435" y="350" width="285" height="115" rx="15" fill="#17352f" stroke="#52d7c3" stroke-width="2"/>
- <text x="577" y="392" text-anchor="middle" fill="#effcf9" font-size="22" font-weight="700">UPDATE sessions</text><text x="577" y="427" text-anchor="middle" fill="#a9c8c6" font-size="17">Trigger side effect</text>
+ <text x="577" y="392" text-anchor="middle" fill="#effcf9" font-size="22" font-weight="700">UPDATE sessions</text><text x="577" y="427" text-anchor="middle" fill="#a9c8c6" font-size="17">Trigger write attempt · 0 rows</text>
  <rect x="875" y="350" width="260" height="115" rx="15" fill="#33202c" stroke="#ed8b9c" stroke-width="2"/>
  <text x="1005" y="392" text-anchor="middle" fill="#fff4f6" font-size="22" font-weight="700">DELETE sessions</text><text x="1005" y="427" text-anchor="middle" fill="#d5adb7" font-size="17">Proposed write</text>
  <path d="M1135 407H1195" stroke="#ed8b9c" stroke-width="4"/><path d="M1180 395l15 12-15 12" fill="none" stroke="#ed8b9c" stroke-width="4"/>
