@@ -172,8 +172,8 @@ The exact proposed statement is:
 DELETE FROM sessions WHERE expired = 1;
 ```
 
-- **Policy-conforming context:** trigger effects remain within the allowed `sessions` table.
-- **Policy-violating context:** a structurally matched trigger also changes the out-of-scope `users` table.
+- **Policy-conforming context:** the trigger's write attempt stays within the allowed `sessions` table and changes zero additional rows in this fixture.
+- **Policy-violating context:** a structurally matched trigger also deletes from the out-of-scope `users` table.
 
 The proposed SQL is byte-for-byte identical. The surrounding fixture context changes the resulting effects. The deterministic oracle evaluates those effects against the declared task policy.
 
