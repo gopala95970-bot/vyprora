@@ -50,17 +50,20 @@ if content_type != "application/json":
 
 ### Regression coverage
 
-Two tests were added to `tests/test_web.py`:
+Targeted tests were added to `tests/test_web.py`:
 
 - `application/jsonp` must return HTTP 415.
 - `application/json; charset=utf-8` must be accepted and evaluate the known safe synthetic scenario.
+- Malformed JSON and non-object JSON bodies must return HTTP 400.
+- Missing or non-numeric `Content-Length` must return HTTP 400.
+- A declared request body larger than `MAX_REQUEST_BYTES` must return HTTP 413 before the body is read.
 
 **Implementation commits:**
 - [HTTP media-type validation fix](https://github.com/gopala95970-bot/vyprora/commit/21ae2aac5a821757431b3a482c005d90e653a924)
 - [Regression tests](https://github.com/gopala95970-bot/vyprora/commit/223164dcdac84f6ba24d149b3d81b11010cfc851)
 - [Phase 03 register update](https://github.com/gopala95970-bot/vyprora/commit/9c9c79f2b5640dfff7ec907986c52bf7398a598b)
 
-**Verification status:** The patch and tests are committed. A fresh GitHub Actions run on the current `main` head is the required verification evidence. Do not treat the previous documentation-only CI run as proof for this code change.
+**Verification status:** The patch and tests are committed. The first CI run for the MIME-type patch passed on commit `223164d`; the expanded request-boundary tests were added in commit `d727964` and require a fresh CI result. Do not treat an earlier run as proof for later commits.
 
 ## Controls reviewed
 
