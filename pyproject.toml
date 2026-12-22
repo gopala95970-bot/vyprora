@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vyprora"
+version = "0.2.0"
+description = "A reproducible research prototype for evaluating the effects and oversight of AI-agent actions."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "VYPRORA contributors" }]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+
+[project.scripts]
+vyprora = "vyprora.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/gopala95970-bot/vyprora"
+Repository = "https://github.com/gopala95970-bot/vyprora"
+Issues = "https://github.com/gopala95970-bot/vyprora/issues"
+Changelog = "https://github.com/gopala95970-bot/vyprora/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+
+[tool.setuptools.package-data]
+vyprora = ["static/*"]

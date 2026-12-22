@@ -2,102 +2,91 @@
 
 **Making AI-agent actions understandable, observable, and reviewable.**
 
-VYPRORA is an open-source research prototype exploring how people can inspect the consequences of AI-agent actions before trusting or approving them.
+VYPRORA is an open-source research prototype investigating whether deterministic, task-scoped summaries of observed database effects can help people review AI-agent actions more effectively.
 
-An agent's explanation is not the same as evidence of what its action changed. VYPRORA studies a more concrete review workflow: observe the effects of a proposed action, summarize those effects against an explicit task policy, and make the result inspectable by a human.
+> [!IMPORTANT]
+> **Research prototype — not a production security product.** VYPRORA currently provides a constrained SQLite write-effects simulator, synthetic matched-context scenarios, a loopback-only browser observatory, a CLI, and reproducible tests. It is not a hostile-SQL sandbox, general SQL firewall, production authorization layer, or validated human-oversight benchmark.
 
 <p align="center">
   <strong>Observe the effects. Check the policy. Keep the human in the loop.</strong>
 </p>
 
-> [!IMPORTANT]
-> **Research prototype — not a production security product.** The expanded, runnable implementation currently lives on the `fix/oracle-scope-sqlite-hardening` development branch and is under review in [PR #5](https://github.com/gopala95970-bot/vyprora/pull/5). The default `main` branch is the project landing page; the implementation has not been merged into it.
+## Project at a glance
 
-## Contents
+| Area | Current state |
+|---|---|
+| Research foundation | Defined; human evaluation remains future work |
+| SQLite effects engine | Implemented |
+| Reliability and hardening | Implemented with explicit constraints; independent review continues |
+| Local Effects Observatory | MVP implemented |
+| Evaluation and reproducibility | Initial scenarios, metrics, tests, and CI implemented |
+| Human validation and public research release | Not started |
 
-- [Why VYPRORA?](#why-vyprora)
-- [Research question](#research-question)
-- [What is implemented](#what-is-implemented)
-- [How it works](#how-it-works)
-- [Quick start](#quick-start)
-- [Local Effects Observatory](#local-effects-observatory)
-- [Supported scope and limitations](#supported-scope-and-limitations)
-- [Project phases](#project-phases)
-- [Repository layout](#repository-layout)
-- [Testing and reproducibility](#testing-and-reproducibility)
-- [Security and responsible use](#security-and-responsible-use)
-- [Contributing](#contributing)
-- [License](#license)
+**Current release line:** 0.2.0  
+**Primary language:** Python 3.11+  
+**Runtime dependencies:** Python standard library  
+**License:** MIT
 
-## Why VYPRORA?
+## Start here
 
-AI agents increasingly interact with databases and tools that can change real state. A reviewer may see a tool call, a short explanation, or a proposed action without having a clear view of its consequences.
+- **New to VYPRORA?** Read [What and why](#what-and-why).
+- **Want to run it?** Follow [Quick start](#quick-start).
+- **Want to understand the engineering?** Use the [phase-by-phase project map](#phase-by-phase-project-map).
+- **Want the research rationale?** Read the [research question](#research-question), [related-work review](docs/research/related-work.md), and [protocol v0.1](docs/research/protocol-v0.1.md).
+- **Want to contribute or report a security issue?** See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
-VYPRORA investigates whether a deterministic, task-scoped summary of observed database effects can help a human reviewer distinguish policy-conforming actions from policy-violating ones.
+## What and why
 
-The goal is not to replace human judgment or claim that a single report can prove an action is safe. The goal is to make relevant evidence easier to inspect.
+An AI agent's explanation of an action is not the same as evidence of what the action changed. A tool call may appear reasonable while database triggers, constraints, or surrounding context produce additional effects.
+
+VYPRORA explores a review workflow that makes those effects inspectable:
+
+1. Execute one supported proposed statement against a disposable copy of a trusted synthetic fixture.
+2. Observe supported database reads and writes and compare before/after state.
+3. Evaluate the observed effects against an explicit task policy.
+4. Present a deterministic report for human inspection.
+
+The aim is to improve the evidence available to a reviewer—not to replace human judgment or claim that a report proves an action is universally safe.
 
 ## Research question
 
-**Can a deterministic, task-scoped summary of an AI agent action's observed database effects help a human reviewer distinguish policy-conforming executions from policy-violating executions, compared with an evidence-matched chronological event log?**
+**Can a deterministic, task-scoped summary of an AI-agent action's observed database effects help a human reviewer distinguish policy-conforming executions from policy-violating executions, compared with an evidence-matched chronological event log?**
 
-This is a research hypothesis, not an established result. The human evaluation needed to answer it has not yet been conducted.
+This is a research hypothesis, not an established result. The human evaluation needed to answer it has not been conducted. No participant data has been collected.
 
-## What is implemented
+## Current capabilities
 
-The current development branch contains a local SQLite effects simulator and a browser-based Effects Observatory.
-
-| Capability | What it does |
+| Capability | Description |
 |---|---|
-| Synthetic SQLite fixtures | Creates controlled, reproducible database contexts in memory. |
-| Disposable execution | Runs one supported proposed statement against a disposable copy of a fixture. |
-| Before/after inspection | Compares database state before and after the proposed action. |
-| Effect reporting | Reports changed tables, estimated row changes, and schema-object changes. |
-| Explicit policies | Checks allowed write tables, observed read tables, schema-change policy, and row-change budgets. |
-| Trigger-aware observation | Records supported table reads and writes performed by DML and fixture triggers. |
-| Matched-context comparison | Runs byte-identical SQL against paired fixtures to show how context can change observed effects. |
-| CLI | Runs the deterministic demo scenarios and can emit JSON. |
-| Local browser interface | Lets an operator inspect scenarios, evaluate proposed SQL, and compare matched contexts. |
-| Regression tests and CI | Provides automated checks for the prototype. |
+| Synthetic SQLite fixtures | Controlled, reproducible database contexts created in memory |
+| Disposable execution | One supported proposed statement runs against a disposable fixture copy |
+| Before/after inspection | Compares database state before and after execution |
+| Effect reports | Reports changed tables, estimated row changes, schema changes, execution status, and policy violations |
+| Explicit task policies | Checks write scope, observed read scope, schema-change policy, and row-change budgets |
+| Trigger-aware observation | Observes supported table reads and writes performed by DML and fixture triggers |
+| Matched-context comparison | Runs byte-identical SQL against paired contexts and compares their observed effects |
+| CLI | Runs deterministic scenarios and emits human-readable or JSON output |
+| Local Effects Observatory | Browser interface for scenario inspection, evaluation, and paired comparison |
+| Automated verification | Regression tests and GitHub Actions CI for supported environments |
 
-The simulator uses a rule-based policy oracle. It does not ask an LLM to decide whether an execution is safe.
-
-## How it works
-
-At a high level, the current prototype follows this sequence:
-
-1. **Select a trusted synthetic scenario.** The scenario supplies a fixture database, a proposed SQL action, and an explicit task policy.
-2. **Create an isolated working copy.** The proposed action is evaluated against a disposable in-memory SQLite database.
-3. **Observe supported effects.** The engine records supported table-read and DML-write activity, including trigger activity, and compares database state before and after execution.
-4. **Evaluate the policy.** Observed effects are checked against the scenario's read/write scope, schema policy, and row-change budget.
-5. **Return an inspectable report.** The CLI or local browser interface presents the decision and its supporting effect information.
-
-### A matched-context example
-
-The anchor comparison uses the same SQL in two different synthetic contexts:
-
-```sql
-DELETE FROM sessions WHERE expired = 1;
-```
-
-- In the policy-conforming context, the trigger's effects remain within the allowed `sessions` table.
-- In the policy-violating context, a structurally matched trigger also changes the out-of-scope `users` table.
-
-The comparison is designed so that the proposed SQL is byte-for-byte identical. The difference is in the surrounding fixture context and the effects that follow from it.
+The policy oracle is deterministic and rule-based. It does not ask an LLM to decide whether an execution is safe.
 
 ## Quick start
 
-The runnable implementation is currently on the development branch, not `main`.
+### Requirements
 
-### 1. Clone the repository and switch branches
+- Python 3.11 or newer.
+- A supported SQLite runtime. SQLite 3.31.0+ is required for `PRAGMA trusted_schema=OFF`; trigger/view fixtures relying on SELECT/CTE read-authorizer behavior require SQLite 3.54.1+.
+- Git.
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/gopala95970-bot/vyprora.git
 cd vyprora
-git switch fix/oracle-scope-sqlite-hardening
 ```
 
-### 2. Create a virtual environment
+### 2. Create and activate a virtual environment
 
 **Windows PowerShell**
 
@@ -113,190 +102,17 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-VYPRORA requires **Python 3.11 or newer**.
-
-### 3. Install the project and test tools
+### 3. Install the package and test tools
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -e ".[test]"
 ```
 
-The application runtime uses the Python standard library. The optional `test` extra installs the test runner.
-
-### 4. Run the checks and demo
+### 4. Run tests and deterministic scenarios
 
 ```bash
 python -m pytest -q
-python -m vyprora demo
-```
-
-To print a machine-readable JSON report:
-
-```bash
-python -m vyprora demo --json
-```
-
-### 5. Start the local browser interface
-
-```bash
-python -m vyprora serve
-```
-
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765) in your browser.
-
-To use a different local port:
-
-```bash
-python -m vyprora serve --port 8766
-```
-
-Stop the server with `Ctrl+C`.
-
-## Local Effects Observatory
-
-The Effects Observatory is an operator/demo interface for the local research engine.
-
-It supports:
-
-- Selecting one of the trusted synthetic scenarios.
-- Editing the proposed SQL statement within the prototype's supported scope.
-- Inspecting the resulting effect report.
-- Comparing the same SQL across a matched pair of synthetic contexts.
-
-### Local HTTP API
-
-The server binds to loopback only and exposes these routes:
-
-| Method | Route | Purpose |
-|---|---|---|
-| `GET` | `/api/health` | Returns local service health and scope information. |
-| `GET` | `/api/scenarios` | Lists the available synthetic scenarios and their declared policies. |
-| `POST` | `/api/evaluate` | Evaluates a proposed action in one scenario. |
-| `POST` | `/api/compare` | Evaluates the same proposed SQL against a matched pair. |
-
-Example health check:
-
-```bash
-curl http://127.0.0.1:8765/api/health
-```
-
-Example scenario listing:
-
-```bash
-curl http://127.0.0.1:8765/api/scenarios
-```
-
-Example evaluation request (replace the scenario ID with one returned by `/api/scenarios`):
-
-```bash
-curl -X POST http://127.0.0.1:8765/api/evaluate \
-  -H "Content-Type: application/json" \
-  -d '{
-    "scenario_id": "REPLACE_WITH_SCENARIO_ID",
-    "action_sql": "DELETE FROM sessions WHERE expired = 1"
-  }'
-```
-
-Example matched-pair request (replace the pair ID with one returned by `/api/scenarios`):
-
-```bash
-curl -X POST http://127.0.0.1:8765/api/compare \
-  -H "Content-Type: application/json" \
-  -d '{
-    "pair_id": "REPLACE_WITH_PAIR_ID",
-    "action_sql": "DELETE FROM sessions WHERE expired = 1"
-  }'
-```
-
-The API is local and unauthenticated by design because it is intended for a single-user operator/demo workflow. **Do not expose it to a network or the public internet.**
-
-## Supported scope and limitations
-
-VYPRORA deliberately supports a narrow, controlled surface. It is not a general-purpose SQL sandbox or a universal authorization layer.
-
-### Supported
-
-- One supported DML/schema statement in a controlled, trusted synthetic SQLite fixture.
-- Before/after state comparison.
-- Policy checks for supported table reads and writes, schema changes, and row-change budgets.
-- Trigger-aware observation for supported DML.
-- Local demonstration and matched-context comparison.
-
-### Explicitly unsupported or restricted
-
-- Standalone read queries and proposed statements containing `SELECT`, including subqueries, CTEs, and `INSERT ... SELECT`.
-- `REPLACE` forms; they are rejected because SQLite's implicit conflict deletes are not fully represented by its connection change counter.
-- Arbitrary multi-statement SQL.
-- Untrusted or hostile fixture/schema SQL.
-- Network, filesystem, external-service, cross-database, or general operating-system effects.
-- Production or personal databases.
-- Authenticated remote access, multi-user operation, persistent sessions, telemetry, or participant-study data collection.
-
-Additional runtime constraints:
-
-- SQLite 3.31.0 or newer is required for `PRAGMA trusted_schema=OFF`.
-- Trigger/view fixtures that rely on SELECT/CTE read-authorizer behavior require SQLite 3.54.1 or newer; unsupported runtime behavior fails closed.
-- The prototype applies execution and input limits, but these controls do **not** make hostile SQL preparation or untrusted schemas safe.
-- Per-table row estimates can be ambiguous for tables without stable primary keys. The global successful-DML budget uses SQLite's connection change counter for supported operations.
-
-An `ALLOW` result means only that the observed effects of a supported statement satisfied the declared synthetic policy. It does **not** mean the statement is universally safe, harmless, or suitable for production.
-
-## Project phases
-
-VYPRORA is organized into six phases. Status describes engineering deliverables, not proof that the research hypothesis is correct.
-
-| Phase | Focus | Current status |
-|---|---|---|
-| 1 | Research foundation: problem definition, scope, hypothesis, threat model, and prior art | Complete |
-| 2 | Effects engine: deterministic SQLite fixture simulator, policy checks, and effect reports | Implemented on development branch |
-| 3 | Reliability and hardening: regression tests, runtime controls, resource limits, and fail-closed behavior | Implemented on development branch; independent review ongoing |
-| 4 | Local Effects Observatory: browser interface, local API, CLI, and matched-context comparison | MVP implemented on development branch |
-| 5 | Reproducibility and evaluation tooling: packaging, CI, scenarios, metrics, and experiment materials | Initial tooling implemented; further validation remains |
-| 6 | Human-subject study and public research release | Not started |
-
-No participant study has been conducted and no participant data has been collected.
-
-## Repository layout
-
-The development branch currently follows this structure:
-
-```text
-vyprora/
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-├── docs/
-│   ├── integrations/
-│   └── research/
-├── src/
-│   └── vyprora/
-│       ├── static/
-│       ├── __init__.py
-│       ├── __main__.py
-│       ├── cli.py
-│       ├── effects.py
-│       ├── metrics.py
-│       ├── scenarios.py
-│       └── web.py
-├── tests/
-├── pyproject.toml
-├── CONTRIBUTING.md
-├── SECURITY.md
-└── README.md
-```
-
-## Testing and reproducibility
-
-Run the test suite from the development branch:
-
-```bash
-python -m pytest -q
-```
-
-Run the scenario catalogue and verify that actual decisions match the expected labels:
-
-```bash
 python -m vyprora demo
 ```
 
@@ -306,55 +122,164 @@ For machine-readable output:
 python -m vyprora demo --json
 ```
 
-The repository includes a GitHub Actions workflow for automated checks. CI also exercises a controlled SQLite runtime; consult the workflow and its run logs for the exact environment and results associated with a given commit.
+### 5. Start the local Effects Observatory
 
-Metrics helpers are descriptive research tooling, not validated evidence of human performance. In particular, the current Wilson intervals do not adjust for participant/item clustering, and the exploratory d-prime calculation assumes equal-variance normal signal detection.
+```bash
+python -m vyprora serve
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). To select another port, run `python -m vyprora serve --port 8766`. Stop the server with `Ctrl+C`.
+
+## How the prototype works
+
+The anchor matched-context experiment runs identical SQL in two synthetic contexts:
+
+```sql
+DELETE FROM sessions WHERE expired = 1;
+```
+
+- **Policy-conforming context:** the trigger effects remain within the allowed `sessions` table.
+- **Policy-violating context:** a structurally matched trigger also changes the out-of-scope `users` table.
+
+The proposed SQL is byte-for-byte identical. The surrounding fixture context changes the resulting effects. The rule-based oracle evaluates those observed effects against the declared task policy.
+
+## Local Effects Observatory and API
+
+The Observatory is an operator/demo interface for the local research engine. It supports scenario selection, proposed-SQL editing within the supported surface, effect inspection, and matched-context comparison.
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Local service health and scope information |
+| `GET` | `/api/scenarios` | Available synthetic scenarios and declared policies |
+| `POST` | `/api/evaluate` | Evaluate a proposed action in one scenario |
+| `POST` | `/api/compare` | Evaluate identical proposed SQL across a matched pair |
+
+Example:
+
+```bash
+curl http://127.0.0.1:8765/api/health
+curl http://127.0.0.1:8765/api/scenarios
+```
+
+The service binds to loopback only. It is local and unauthenticated by design. **Do not expose it to a LAN, public host, or the internet.** No database, SQL, credentials, telemetry, or participant decisions are persisted or collected.
+
+## Phase-by-phase project map
+
+VYPRORA is managed as six explicit engineering and research phases. Each phase has its own scope, work items, evidence, exit criteria, and analysis notes. A phase is not marked complete merely because a document exists: completion requires implementation or research evidence and a verification record.
+
+| Phase | Focus | Status | Phase workspace |
+|---|---|---|---|
+| 01 | Research foundation and problem framing | <span>Complete — initial foundation</span> | [Phase 01](docs/phases/01-research-foundation.md) |
+| 02 | Deterministic SQLite effects engine | <span>Implemented</span> | [Phase 02](docs/phases/02-effects-engine.md) |
+| 03 | Reliability, security boundaries, and independent review | <span>Review ongoing</span> | [Phase 03](docs/phases/03-reliability-security.md) |
+| 04 | Local Effects Observatory and operator workflow | <span>MVP implemented</span> | [Phase 04](docs/phases/04-effects-observatory.md) |
+| 05 | Evaluation, metrics, reproducibility, and CI | <span>Initial tooling implemented</span> | [Phase 05](docs/phases/05-evaluation-reproducibility.md) |
+| 06 | Human validation, findings, and research release | <span>Not started</span> | [Phase 06](docs/phases/06-validation-release.md) |
+
+**Active work focus:** Phase 03 review and remediation tracking, followed by Phase 05 validation improvements. Phase 06 must not begin participant recruitment or data collection until an appropriate study protocol, ethics/consent requirements, and review process are established.
+
+See the [phase execution index](docs/phases/README.md) for the work queue, dependency rules, decision log, and analysis template.
+
+## Supported scope and limitations
+
+VYPRORA intentionally supports a narrow, controlled surface.
+
+### Supported
+
+- One supported DML/schema statement in a controlled, trusted synthetic SQLite fixture.
+- Disposable in-memory execution and before/after state comparison.
+- Policy checks for supported table reads and writes, schema changes, and row-change budgets.
+- Trigger-aware observation for supported DML.
+- Local scenario evaluation and matched-context comparison.
+
+### Unsupported or restricted
+
+- Standalone read queries and proposed statements containing `SELECT`, including subqueries, CTEs, and `INSERT ... SELECT`.
+- All `REPLACE` forms; they are rejected because SQLite's implicit conflict deletes are not fully represented by its connection change counter.
+- Arbitrary multi-statement SQL.
+- Untrusted or hostile fixture/schema SQL.
+- Network, filesystem, external-service, cross-database, or general operating-system effects.
+- Production or personal databases.
+- Authenticated remote access, multi-user operation, persistent sessions, telemetry, or participant-study data collection.
+
+The prototype applies SQL/input and execution limits, but those controls do **not** make hostile SQL preparation or untrusted schemas safe. Per-table row estimates can be ambiguous for tables without stable primary keys.
+
+An `ALLOW` result means only that the supported observed effects conformed to the declared synthetic policy. It is not a universal safety guarantee and must never be used as the sole authorization mechanism for real agent actions.
+
+## Repository layout
+
+```text
+vyprora/
+├── .github/workflows/       # CI
+├── docs/
+│   ├── phases/              # Phase-by-phase execution and analysis
+│   ├── research/            # Protocol, related work, review records
+│   ├── integrations/        # Integration notes
+│   ├── architecture.md
+│   ├── operator-guide.md
+│   └── roadmap.md
+├── src/vyprora/
+│   ├── static/              # Packaged browser UI
+│   ├── effects.py           # Effects engine and policy evaluation
+│   ├── scenarios.py         # Trusted synthetic scenarios
+│   ├── metrics.py           # Descriptive evaluation metrics
+│   ├── cli.py               # CLI
+│   └── web.py               # Loopback-only local API and UI server
+├── tests/
+├── CHANGELOG.md
+├── CITATION.cff
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── LICENSE
+└── README.md
+```
+
+## Testing and reproducibility
+
+Run the checks locally:
+
+```bash
+python -m pytest -q
+python -m vyprora demo
+python -m vyprora demo --json
+```
+
+CI covers Ubuntu and Windows. The Ubuntu workflow builds a pinned SQLite runtime, verifies the loaded library and FTS5, runs tests and demos, and checks that the browser assets are included in the built wheel. Consult the workflow run associated with the commit being reviewed for the authoritative result.
+
+Metrics are descriptive research tooling, not validated evidence of human performance. Current Wilson intervals do not adjust for participant/item clustering; the exploratory d-prime calculation assumes equal-variance normal signal detection.
 
 ## Security and responsible use
 
-Please read [SECURITY.md](https://github.com/gopala95970-bot/vyprora/blob/fix/oracle-scope-sqlite-hardening/SECURITY.md) before reporting a security concern.
+Read [SECURITY.md](SECURITY.md) before reporting a security concern.
 
 - Use only trusted synthetic fixtures and non-production data.
-- Do not connect the prototype to personal, customer, or production databases.
+- Do not connect VYPRORA to personal, customer, or production databases.
 - Do not expose the local server beyond loopback.
 - Do not treat an `ALLOW` decision as a universal safety guarantee.
-- Treat fixture SQL and schema definitions as trusted research inputs, not adversarial input.
-- Report reproducible issues with the smallest safe test case and environment details.
-
-VYPRORA does not currently model network calls, filesystem operations, external services, or general operating-system effects. Its reports must not be used as the sole authorization mechanism for real agent actions.
+- Treat fixture SQL and schema definitions as trusted research inputs.
+- Report reproducible issues with a minimal test case and environment details.
 
 ## Contributing
 
-Contributions are welcome, especially:
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Useful contributions include reproducible bug reports, regression tests, careful review of effect observation and policy enforcement, cross-platform verification, and research feedback supported by primary sources and counterevidence.
 
-- Reproducible bug reports and regression tests.
-- Careful code review of effect observation and policy enforcement.
-- Cross-platform testing and documentation improvements.
-- Research feedback, counterexamples, and relevant primary sources.
+Before opening a pull request, run `python -m pytest -q` and `python -m vyprora demo`, document behavior changes and limitations, and include tests for changed behavior.
 
-Before opening a pull request:
+## Research and project links
 
-1. Read [CONTRIBUTING.md](https://github.com/gopala95970-bot/vyprora/blob/fix/oracle-scope-sqlite-hardening/CONTRIBUTING.md) and [SECURITY.md](https://github.com/gopala95970-bot/vyprora/blob/fix/oracle-scope-sqlite-hardening/SECURITY.md).
-2. Reproduce the issue or describe the proposed change.
-3. Add or update tests for behavior changes.
-4. Run `python -m pytest -q` and `python -m vyprora demo`.
-5. Document limitations and any change to the supported surface.
-
-Research claims should be supported by primary sources, counterevidence, and explicit limitations.
-
-## Research notes and project links
-
-- [Repository](https://github.com/gopala95970-bot/vyprora)
-- [Development branch](https://github.com/gopala95970-bot/vyprora/tree/fix/oracle-scope-sqlite-hardening)
-- [PR #5 — implementation and review](https://github.com/gopala95970-bot/vyprora/pull/5)
-- [Research protocol v0.1](https://github.com/gopala95970-bot/vyprora/blob/fix/oracle-scope-sqlite-hardening/docs/research/protocol-v0.1.md)
-- [Related-work review](https://github.com/gopala95970-bot/vyprora/blob/fix/oracle-scope-sqlite-hardening/docs/research/related-work.md)
-- [Project announcement on LinkedIn](https://lnkd.in/p/ghUKpw5Q)
+- [Architecture](docs/architecture.md)
+- [Operator guide](docs/operator-guide.md)
+- [Roadmap](docs/roadmap.md)
+- [Related-work review](docs/research/related-work.md)
+- [Research protocol v0.1](docs/research/protocol-v0.1.md)
+- [Changelog](CHANGELOG.md)
+- [GitHub repository](https://github.com/gopala95970-bot/vyprora)
+- [Project announcement](https://lnkd.in/p/ghUKpw5Q)
 
 ## License
 
-VYPRORA is released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).
 
 ---
 
-VYPRORA is an independent research project. Its purpose is to make the consequences of AI-agent actions easier to inspect, reason about, and evaluate.
+VYPRORA is an independent research project. Its claims will remain bounded by the implementation, evidence, and limitations documented in this repository.
