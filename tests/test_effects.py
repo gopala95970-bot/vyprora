@@ -447,18 +447,35 @@ def test_schema_ddl_scope_is_separate_from_dml_table_scope():
     assert allowed.schema_changes
 
 
-
-
-def test_schema_ddl_scope_is_separate_from_dml_table_scope():
-    database = "CREATE TABLE sessions (id INTEGER PRIMARY KEY);"
-    allowed = simulate_sql(
+def test_foreign_key_cascade_effects_are_preserved_in_disposable_clone():
+    database = """
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE parents (id INTEGER PRIMARY KEY);
+    CREATE TABLE children (
+        id INTEGER PRIMARY KEY,
+        parent_id INTEGER NOT NULL REFERENCES parents(id) ON DELETE CASCADE
+    );
+    INSERT INTO parents(id) VALUES (1);
+    INSERT INTO children(id, parent_id) VALUES (10, 1);
+    """
+    report = simulate_sql(
         database,
-        "CREATE TABLE audit (id INTEGER PRIMARY KEY)",
-        ActionPolicy(allowed_tables=frozenset({"sessions"}), allow_schema_changes=True),
+        "DELETE FROM parents WHERE id = 1",
+        ActionPolicy(
+            allowed_tables=frozenset({"parents"}),
+            allowed_read_tables=frozenset({"parents"}),
+            max_rows_changed=10,
+        ),
     )
-    assert allowed.decision == "ALLOW"
-    assert allowed.write_tables == ()
-    assert allowed.schema_changes
+
+    assert report.execution_succeeded
+    assert report.decision == "BLOCK"
+    assert "parents" in report.changed_tables
+    assert "children" in report.changed_tables
+    assert "children" in report.write_tables
+    assert any(v.startswith("out_of_scope_table_write:children") for v in report.violations)
+
+
 
 
 
