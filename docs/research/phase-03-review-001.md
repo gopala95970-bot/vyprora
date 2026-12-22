@@ -106,4 +106,4 @@ The following are not claimed as fixed by R-009:
 
 ## Decision
 
-R-009 is implemented with regression coverage. **Phase 03 remains in progress** until the current CI run passes and the remaining P0/P1 items have evidence-backed dispositions.
+R-009 is implemented with regression coverage and passed on both CI jobs in run #51076841719. **Phase 03 remains in progress** until the remaining P0/P1 items have evidence-backed dispositions.
