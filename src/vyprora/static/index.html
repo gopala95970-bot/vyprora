@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>VYPRORA — Effects Observatory</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header>
+  <div class="brand"><div class="mark">V</div><div><strong>VYPRORA</strong><small>EFFECTS OBSERVATORY · LOCAL MVP</small></div></div>
+  <div class="status"><span class="dot"></span> LOCAL ENGINE</div>
+</header>
+<main>
+  <div class="eyebrow">AI action oversight · deterministic SQLite prototype</div>
+  <h1>See what an action actually changes.</h1>
+  <p class="lead">Inspect synthetic database actions, simulate their observed write effects, and compare those effects with an explicit task policy. The same SQL can produce different outcomes when triggers or schema context change.</p>
+  <div class="grid">
+    <section class="panel">
+      <h2>01 / Configure a simulation</h2>
+      <div class="field"><label for="scenario">Synthetic scenario</label><select id="scenario"><option>Loading scenarios…</option></select></div>
+      <div id="description" class="desc">Loading scenario details…</div>
+      <div id="policy" class="policy"></div>
+      <div class="field"><label for="sql">Proposed SQL statement</label><textarea id="sql" spellcheck="false" aria-label="Proposed SQL statement"></textarea></div>
+      <div class="actions"><button id="run">Run effects preview</button><button id="compare" class="secondary" disabled>Compare matched contexts</button><span class="hint">Runs on isolated in-memory clones</span></div>
+    </section>
+    <section class="panel" aria-live="polite">
+      <h2>02 / Observed effects</h2>
+      <div id="empty" class="result-empty">Choose a scenario and run a preview. No database file is created and no participant decisions are collected.</div>
+      <div id="result" hidden>
+        <div class="result-top"><div><div class="eyebrow">Policy decision</div><div id="scenarioTitle" class="scenario-title"></div></div><span id="decision" class="decision">—</span></div>
+        <div class="metrics">
+          <div class="metric"><small>Execution</small><strong id="execution">—</strong></div>
+          <div class="metric"><small>Rows counted</small><strong id="rows">—</strong></div>
+          <div class="metric"><small>SQLite version</small><strong id="version">—</strong></div>
+        </div>
+        <div class="section"><h3>Changed tables</h3><div id="changed" class="pills"></div></div>
+        <div class="section"><h3>Observed reads</h3><div id="reads" class="pills"></div></div>
+        <div class="section"><h3>Observed writes</h3><div id="writes" class="pills"></div></div>
+        <div class="section"><h3>Policy violations</h3><div id="violations"></div></div>
+        <div class="section"><h3>Schema changes</h3><div id="schema" class="pills"></div></div>
+        <details><summary>View complete machine-readable report</summary><pre id="raw"></pre></details>
+      </div>
+      <div id="comparison" class="compare-grid" hidden></div>
+      <div class="notice">A BLOCK is a policy-conformance result for this constrained prototype—not a universal judgment of harm. An ALLOW is not a production authorization or security guarantee.</div>
+    </section>
+  </div>
+  <footer><span>VYPRORA · Making AI actions understandable, reviewable and safe.</span><span>Local-only · No persistence · No external services</span></footer>
+</main>
+<script src="/static/app.js" defer></script>
+</body>
+</html>
