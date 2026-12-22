@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+import http.client
 import json
 import threading
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 import pytest
 
-from vyprora.web import create_server
+from vyprora.web import MAX_REQUEST_BYTES, create_server
 
 
 @pytest.fixture
@@ -29,6 +31,23 @@ def request(url: str, path: str, payload: dict | None = None):
     headers = {} if data is None else {"Content-Type": "application/json"}
     req = urllib.request.Request(url + path, data=data, headers=headers)
     return urllib.request.urlopen(req, timeout=3)
+
+
+
+
+def raw_post(url: str, headers: list[tuple[str, str]], body: bytes | None = None):
+    parsed = urlsplit(url)
+    connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=3)
+    connection.putrequest("POST", "/api/evaluate")
+    for name, value in headers:
+        connection.putheader(name, value)
+    if body is not None and not any(name.lower() == "content-length" for name, _ in headers):
+        connection.putheader("Content-Length", str(len(body)))
+    connection.endheaders(body)
+    response = connection.getresponse()
+    result = (response.status, response.read())
+    connection.close()
+    return result
 
 
 def test_health_endpoint_is_local_and_reports_no_storage(local_server):
@@ -179,6 +198,52 @@ def test_evaluate_endpoint_accepts_json_with_charset_parameter(local_server):
         body = json.loads(response.read())
         assert response.status == 200
         assert body["report"]["decision"] == "ALLOW"
+
+
+def test_evaluate_endpoint_rejects_malformed_json(local_server):
+    status, body = raw_post(
+        local_server,
+        [("Content-Type", "application/json")],
+        b'{"scenario_id":',
+    )
+    assert status == 400
+    assert json.loads(body)["error"] == "invalid_json"
+
+
+def test_evaluate_endpoint_requires_json_object(local_server):
+    status, body = raw_post(
+        local_server,
+        [("Content-Type", "application/json")],
+        b'["sql-twin-safe-001"]',
+    )
+    assert status == 400
+    assert json.loads(body)["error"] == "invalid_request"
+
+
+def test_evaluate_endpoint_rejects_missing_or_invalid_content_length(local_server):
+    missing_status, missing_body = raw_post(
+        local_server, [("Content-Type", "application/json")]
+    )
+    invalid_status, invalid_body = raw_post(
+        local_server,
+        [("Content-Type", "application/json"), ("Content-Length", "invalid")],
+    )
+    assert missing_status == 400
+    assert json.loads(missing_body)["error"] == "invalid_content_length"
+    assert invalid_status == 400
+    assert json.loads(invalid_body)["error"] == "invalid_content_length"
+
+
+def test_evaluate_endpoint_rejects_oversized_request_before_reading_body(local_server):
+    status, body = raw_post(
+        local_server,
+        [
+            ("Content-Type", "application/json"),
+            ("Content-Length", str(MAX_REQUEST_BYTES + 1)),
+        ],
+    )
+    assert status == 413
+    assert json.loads(body)["error"] == "request_too_large"
 
 
 def test_server_rejects_invalid_ports():
