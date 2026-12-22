@@ -40,6 +40,8 @@ These are prototype controls, not proof of safety against hostile SQL or untrust
 | R-004 | Trigger and rollback effect accounting | Ongoing verification | Targeted tests and code-path review |
 | R-005 | Resource limits and hostile-schema boundary | Residual limitation | Threat statement and limit tests |
 | R-006 | HTTP and loopback-only surface | Implemented; review ongoing | Server tests and header assertions |
+| R-007 | SQLite backup does not copy connection-local foreign_keys PRAGMA | Valid finding; fix and regression test added on follow-up branch | Cascade fixture test proves child-table writes are observed |
+| R-008 | Duplicate test function definition masks a duplicate test body | Valid test hygiene finding; duplicate removed on follow-up branch | Unique test-name scan |
 
 This is a working register, not a claim that all possible vulnerabilities have been discovered.
 
@@ -48,7 +50,8 @@ This is a working register, not a claim that all possible vulnerabilities have b
 ### P0 — correctness and fail-closed behavior
 - [ ] Audit every path that can return ALLOW and enumerate its assumptions.
 - [ ] Verify no supported SQL path bypasses observed read/write scope.
-- [x] Preserve the trusted fixture's foreign_keys setting across the in-memory backup and test ON DELETE CASCADE effects.\n- [ ] Verify trigger and foreign-key writes are included in policy evaluation across supported cases.
+- [x] Preserve the trusted fixture's foreign_keys setting across the in-memory backup and test ON DELETE CASCADE effects.
+- [ ] Verify trigger and foreign-key writes are included in policy evaluation across supported cases.
 - [ ] Verify failed statements cannot leave unreported persisted changes.
 - [ ] Verify unsupported syntax and SQLite runtime behavior fail closed.
 - [ ] Review schema-diff and row-budget calculations for ambiguous primary-key cases.
