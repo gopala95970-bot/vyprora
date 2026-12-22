@@ -50,20 +50,23 @@ if content_type != "application/json":
 
 ### Regression coverage
 
-Targeted tests were added to `tests/test_web.py`:
+Targeted HTTP tests were added to `tests/test_web.py`, and a separate effects-engine regression was added to `tests/test_effects.py`:
 
 - `application/jsonp` must return HTTP 415.
 - `application/json; charset=utf-8` must be accepted and evaluate the known safe synthetic scenario.
 - Malformed JSON and non-object JSON bodies must return HTTP 400.
 - Missing or non-numeric `Content-Length` must return HTTP 400.
 - A declared request body larger than `MAX_REQUEST_BYTES` must return HTTP 413 before the body is read.
+- SQLite `OR FAIL` partial statement effects must be visible in the persisted-state diff and still fail the policy decision when the retained rows exceed the budget.
 
 **Implementation commits:**
 - [HTTP media-type validation fix](https://github.com/gopala95970-bot/vyprora/commit/21ae2aac5a821757431b3a482c005d90e653a924)
 - [Regression tests](https://github.com/gopala95970-bot/vyprora/commit/223164dcdac84f6ba24d149b3d81b11010cfc851)
 - [Phase 03 register update](https://github.com/gopala95970-bot/vyprora/commit/9c9c79f2b5640dfff7ec907986c52bf7398a598b)
+- [Expanded HTTP request-boundary tests](https://github.com/gopala95970-bot/vyprora/commit/d727964fc8c1a2ada80d9080884208e141f17acc)
+- [SQLite OR FAIL partial-persistence regression](https://github.com/gopala95970-bot/vyprora/commit/fcd6f87f534903ab8ff51ce352050d02d2a77540)
 
-**Verification status:** The patch and tests are committed. The first CI run for the MIME-type patch passed on commit `223164d`; the expanded request-boundary tests were added in commit `d727964` and require a fresh CI result. Do not treat an earlier run as proof for later commits.
+**Verification status:** The MIME-type patch passed CI on commit `223164d`. The expanded HTTP request-boundary suite passed CI on commit `d727964`. The additional SQLite `OR FAIL` partial-persistence regression was added in commit `fcd6f87` and requires its own fresh CI result. Do not treat an earlier run as proof for later commits.
 
 ## Controls reviewed
 
