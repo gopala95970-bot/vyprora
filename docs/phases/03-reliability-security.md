@@ -59,7 +59,8 @@ This is a working register, not a claim that all possible vulnerabilities have b
 - [ ] Verify no supported SQL path bypasses observed read/write scope.
 - [x] Preserve the trusted fixture's foreign_keys setting across the in-memory backup and test ON DELETE CASCADE effects.
 - [ ] Verify trigger and foreign-key writes are included in policy evaluation across supported cases.
-- [ ] Verify failed statements cannot leave unreported persisted changes.
+- [x] Add a regression for SQLite OR FAIL partial persistence and verify the state-diff/budget expectation in CI.
+- [ ] Verify failed statements cannot leave unreported persisted changes across additional conflict modes.
 - [ ] Verify unsupported syntax and SQLite runtime behavior fail closed.
 - [ ] Review schema-diff and row-budget calculations for ambiguous primary-key cases.
 
