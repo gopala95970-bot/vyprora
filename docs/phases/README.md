@@ -24,7 +24,7 @@ This directory is the source of truth for phase-by-phase planning, engineering w
 
 ## Current execution queue
 
-**Latest Phase 03 record:** [Engineering Review 001 — HTTP input validation](../research/phase-03-review-001.md). R-009 has a code fix and expanded request-boundary regression coverage on main; fresh CI verification is still required.
+**Latest Phase 03 record:** [Engineering Review 001 — HTTP input validation](../research/phase-03-review-001.md). R-009 is fixed and CI-verified, including expanded request-boundary and SQLite OR FAIL regression tests; see [run #51076841719](https://github.com/gopala95970-bot/vyprora/actions/runs/51076841719).
 
 ![Phase 03 trust boundary](../../assets/vyprora-phase03-boundary.svg)
 
