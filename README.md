@@ -302,6 +302,7 @@ These are synthetic demonstrations. `ALLOW` is limited to conformance with the d
 - [Roadmap](docs/roadmap.md)
 - [Phase execution index](docs/phases/README.md)
 - [Related-work review](docs/research/related-work.md)
+- [Phase 03 Engineering Review 001 — HTTP input validation](docs/research/phase-03-review-001.md)
 - [Research protocol v0.1](docs/research/protocol-v0.1.md)
 - [Changelog](CHANGELOG.md)
 - [GitHub repository](https://github.com/gopala95970-bot/vyprora)
