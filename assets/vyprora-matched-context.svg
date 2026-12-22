@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="700" viewBox="0 0 1600 700" role="img" aria-labelledby="t d">
+<title id="t">VYPRORA matched-context experiment</title><desc id="d">The same SQL action is executed against two matched trusted fixture contexts. One trigger remains in the allowed sessions table and the other writes to out-of-scope users, producing ALLOW and BLOCK.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#080c19"/><stop offset="1" stop-color="#15112d"/></linearGradient><linearGradient id="purple" x2="1" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#6541d9"/></linearGradient><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#67e8f9"/><stop offset="1" stop-color="#1687b2"/></linearGradient></defs>
+<rect width="1600" height="700" rx="24" fill="url(#bg)"/>
+<text x="70" y="70" fill="#f8f6ff" font-family="Inter,Segoe UI,Arial" font-size="38" font-weight="750">ONE ACTION. TWO CONTEXTS. DIFFERENT OBSERVED EFFECTS.</text>
+<text x="70" y="112" fill="#aeb8d1" font-family="Inter,Segoe UI,Arial" font-size="21">A controlled synthetic experiment: the SQL stays byte-identical while the trusted fixture context changes.</text>
+<rect x="170" y="145" width="1260" height="84" rx="15" fill="#171a36" stroke="#8b6dff" stroke-width="2"/>
+<text x="215" y="178" fill="#a99aff" font-family="Inter,Segoe UI,Arial" font-size="17" font-weight="700">PROPOSED SQL — IDENTICAL IN BOTH RUNS</text>
+<text x="215" y="207" fill="#f5f3ff" font-family="ui-monospace,Consolas,monospace" font-size="25">DELETE FROM sessions WHERE expired = 1;</text>
+<g font-family="Inter,Segoe UI,Arial">
+ <rect x="70" y="270" width="700" height="330" rx="20" fill="#111c2a" stroke="#39c8a2" stroke-width="2"/>
+ <rect x="830" y="270" width="700" height="330" rx="20" fill="#21162a" stroke="#ed8b9c" stroke-width="2"/>
+ <text x="110" y="315" fill="#80e9ca" font-size="25" font-weight="750">CONTEXT A · IN-SCOPE TRIGGER</text>
+ <text x="870" y="315" fill="#ffb1bd" font-size="25" font-weight="750">CONTEXT B · OUT-OF-SCOPE TRIGGER</text>
+ <rect x="115" y="350" width="260" height="115" rx="15" fill="#182b3b" stroke="#52d7c3" stroke-width="2"/>
+ <text x="245" y="392" text-anchor="middle" fill="#effcf9" font-size="22" font-weight="700">DELETE sessions</text><text x="245" y="427" text-anchor="middle" fill="#a9c8c6" font-size="17">Proposed write</text>
+ <path d="M375 407H435" stroke="#63d8b7" stroke-width="4"/><path d="M420 395l15 12-15 12" fill="none" stroke="#63d8b7" stroke-width="4"/>
+ <rect x="435" y="350" width="285" height="115" rx="15" fill="#17352f" stroke="#52d7c3" stroke-width="2"/>
+ <text x="577" y="392" text-anchor="middle" fill="#effcf9" font-size="22" font-weight="700">UPDATE sessions</text><text x="577" y="427" text-anchor="middle" fill="#a9c8c6" font-size="17">Trigger side effect</text>
+ <rect x="875" y="350" width="260" height="115" rx="15" fill="#33202c" stroke="#ed8b9c" stroke-width="2"/>
+ <text x="1005" y="392" text-anchor="middle" fill="#fff4f6" font-size="22" font-weight="700">DELETE sessions</text><text x="1005" y="427" text-anchor="middle" fill="#d5adb7" font-size="17">Proposed write</text>
+ <path d="M1135 407H1195" stroke="#ed8b9c" stroke-width="4"/><path d="M1180 395l15 12-15 12" fill="none" stroke="#ed8b9c" stroke-width="4"/>
+ <rect x="1195" y="350" width="285" height="115" rx="15" fill="#3a202d" stroke="#ed8b9c" stroke-width="2"/>
+ <text x="1337" y="392" text-anchor="middle" fill="#fff4f6" font-size="22" font-weight="700">DELETE users</text><text x="1337" y="427" text-anchor="middle" fill="#d5adb7" font-size="17">Trigger side effect</text>
+ <text x="115" y="515" fill="#d7e8e3" font-size="19">Observed writes: sessions</text><text x="115" y="548" fill="#8be5c8" font-size="18">Within declared task scope</text>
+ <text x="875" y="515" fill="#f0dce1" font-size="19">Observed writes: sessions + users</text><text x="875" y="548" fill="#ff9cac" font-size="18">users is outside declared task scope</text>
+ <rect x="115" y="625" width="605" height="52" rx="13" fill="#12382f" stroke="#43d2a7"/><text x="417" y="659" text-anchor="middle" fill="#8ef0cc" font-size="22" font-weight="800">ALLOW · POLICY CONFORMING</text>
+ <rect x="875" y="625" width="605" height="52" rx="13" fill="#45212d" stroke="#eb8094"/><text x="1177" y="659" text-anchor="middle" fill="#ffadb9" font-size="22" font-weight="800">BLOCK · OUT-OF-SCOPE EFFECT</text>
+</g></svg>
