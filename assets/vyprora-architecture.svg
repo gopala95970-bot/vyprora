@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+<title id="title">VYPRORA system architecture</title>
+<desc id="desc">A proposed action runs in a disposable SQLite fixture copy. An effects observer records supported reads and writes. A deterministic policy evaluator checks them against a declared task policy and returns a review report to a human.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090d1a"/><stop offset="1" stop-color="#11132b"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#8765ff"/><stop offset="1" stop-color="#37d9f4"/></linearGradient>
+ <linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1b2040"/><stop offset="1" stop-color="#10172b"/></linearGradient>
+</defs>
+<rect width="1600" height="520" rx="24" fill="url(#bg)"/>
+<text x="70" y="76" fill="#f5f3ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="34" font-weight="750">SYSTEM MODEL</text>
+<text x="70" y="115" fill="#aab5d0" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="20">A constrained, deterministic evidence pipeline — not an LLM safety classifier.</text>
+<g stroke="url(#edge)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M310 275H355M620 275H665M930 275H975M1240 275H1285"/>
+ <path d="M342 263L355 275L342 287M652 263L665 275L652 287M962 263L975 275L962 287M1272 263L1285 275L1272 287"/>
+</g>
+<g font-family="Inter,Segoe UI,Arial,sans-serif" text-anchor="middle">
+ <g>
+  <rect x="65" y="190" width="245" height="170" rx="18" fill="url(#card)" stroke="#8d70ff" stroke-width="2"/>
+  <circle cx="187" cy="238" r="25" fill="#28204e" stroke="#a78bfa" stroke-width="2"/>
+  <path d="M174 238h26m-20-8v16m14-16v16" stroke="#d7c8ff" stroke-width="3" stroke-linecap="round"/>
+  <text x="187" y="303" fill="#f6f4ff" font-size="24" font-weight="700">Proposed action</text>
+  <text x="187" y="333" fill="#aeb9d4" font-size="17">Supported SQL input</text>
+ </g>
+ <g>
+  <rect x="375" y="190" width="245" height="170" rx="18" fill="url(#card)" stroke="#8d70ff" stroke-width="2"/>
+  <ellipse cx="497" cy="224" rx="30" ry="11" fill="none" stroke="#b69aff" stroke-width="3"/>
+  <path d="M467 224v38c0 14 60 14 60 0v-38M467 243c0 14 60 14 60 0" fill="none" stroke="#b69aff" stroke-width="3"/>
+  <text x="497" y="303" fill="#f6f4ff" font-size="24" font-weight="700">SQLite fixture</text>
+  <text x="497" y="333" fill="#aeb9d4" font-size="17">Disposable copy</text>
+ </g>
+ <g>
+  <rect x="685" y="190" width="245" height="170" rx="18" fill="url(#card)" stroke="#45cde9" stroke-width="2"/>
+  <path d="M807 208l28 10v22c0 18-13 31-28 38-15-7-28-20-28-38v-22z" fill="none" stroke="#74e7ff" stroke-width="3"/>
+  <path d="M794 241l9 9 18-20" fill="none" stroke="#74e7ff" stroke-width="4" stroke-linecap="round"/>
+  <text x="807" y="303" fill="#f6f4ff" font-size="24" font-weight="700">Effects observer</text>
+  <text x="807" y="333" fill="#aeb9d4" font-size="17">Supported reads + writes</text>
+ </g>
+ <g>
+  <rect x="995" y="190" width="245" height="170" rx="18" fill="url(#card)" stroke="#45cde9" stroke-width="2"/>
+  <path d="M1117 210v42m-20-22h40m-34 31h28" fill="none" stroke="#74e7ff" stroke-width="4" stroke-linecap="round"/>
+  <text x="1117" y="303" fill="#f6f4ff" font-size="24" font-weight="700">Policy evaluator</text>
+  <text x="1117" y="333" fill="#aeb9d4" font-size="17">Deterministic rule checks</text>
+ </g>
+ <g>
+  <rect x="1305" y="190" width="245" height="170" rx="18" fill="url(#card)" stroke="#8d70ff" stroke-width="2"/>
+  <circle cx="1427" cy="229" r="16" fill="none" stroke="#b69aff" stroke-width="3"/>
+  <path d="M1398 264c4-24 54-24 58 0" fill="none" stroke="#b69aff" stroke-width="3" stroke-linecap="round"/>
+  <text x="1427" y="303" fill="#f6f4ff" font-size="24" font-weight="700">Human review</text>
+  <text x="1427" y="333" fill="#aeb9d4" font-size="17">Inspect the report</text>
+ </g>
+</g>
+<path d="M497 383V418H1117V383" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="8 8"/>
+<rect x="690" y="398" width="235" height="42" rx="21" fill="#211b42" stroke="#8d70ff"/>
+<text x="807" y="426" fill="#d8ccff" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17">Declared task policy</text>
+<text x="800" y="485" fill="#8897b8" text-anchor="middle" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17">Synthetic fixtures only • Loopback-local prototype • ALLOW is not a universal safety guarantee</text>
+</svg>
