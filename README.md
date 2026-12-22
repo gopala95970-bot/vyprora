@@ -1,4 +1,4 @@
-![VYPRORA — Understand, observe, review](assets/vyprora-banner.svg)
+<p align="center"><img src="assets/vyprora-banner.svg" alt="VYPRORA — Understand, observe, review" width="100%"/></p>
 
 <p align="center">
   <strong>Making AI-agent database effects understandable, observable, and reviewable.</strong><br/>
@@ -26,7 +26,7 @@ VYPRORA investigates whether a deterministic, task-scoped summary of observed da
 
 ## System model
 
-![VYPRORA system architecture — proposed action, disposable SQLite fixture, effects observer, deterministic policy evaluator, and human review](assets/vyprora-architecture.svg)
+<p align="center"><img src="assets/vyprora-architecture.svg" alt="VYPRORA system architecture: proposed action, disposable SQLite fixture, effects observer, deterministic policy evaluator, and human review" width="100%"/></p>
 
 The current evaluator is **deterministic and rule-based**. VYPRORA does not require a trained machine-learning model or ask an LLM to make the `ALLOW` decision.
 
@@ -140,6 +140,10 @@ The repository includes a browser-based local interface for selecting a syntheti
 
 The UI is served by the local Python application from `src/vyprora/static/`. It is not a hosted service.
 
+<p align="center"><img src="assets/vyprora-observatory-map.svg" alt="Illustrative interface map of the VYPRORA local Effects Observatory, showing a trigger side-effect scenario and its BLOCK report" width="100%"/></p>
+
+<sub>The interface image is an illustrative map based on the current UI structure, not a captured runtime screenshot. Launch the app to see the live console.</sub>
+
 | API | Purpose |
 |---|---|
 | `GET /api/health` | Local service health and scope information |
@@ -156,9 +160,13 @@ curl http://127.0.0.1:8765/api/scenarios
 
 The service binds to loopback only. It is local and unauthenticated by design. **Do not expose it to a LAN, public host, or the internet.** No database, SQL, credentials, telemetry, or participant decisions are persisted or collected.
 
-## Matched-context example
+## Matched-context experiment
 
-The anchor experiment runs identical SQL in two synthetic contexts:
+The anchor experiment runs identical SQL in two synthetic contexts. The trigger behavior differs, so the observed effects—and policy result—differ.
+
+<p align="center"><img src="assets/vyprora-matched-context.svg" alt="Matched-context experiment comparing an in-scope trigger with an out-of-scope users-table side effect" width="100%"/></p>
+
+The exact proposed statement is:
 
 ```sql
 DELETE FROM sessions WHERE expired = 1;
@@ -171,7 +179,9 @@ The proposed SQL is byte-for-byte identical. The surrounding fixture context cha
 
 ## Phase-by-phase roadmap
 
-VYPRORA is developed through six independently documented phases. A phase is not marked complete merely because a document exists: status must reflect implementation or research evidence and verification.
+VYPRORA is developed through six independently documented phases.
+
+<p align="center"><img src="assets/vyprora-roadmap.svg" alt="Six-phase VYPRORA roadmap, with Phase 03 reliability and security review highlighted as the active focus" width="100%"/></p> A phase is not marked complete merely because a document exists: status must reflect implementation or research evidence and verification.
 
 | Phase | Focus | Status | Workspace |
 |---|---|---|---|
@@ -189,6 +199,8 @@ See the [phase execution index](docs/phases/README.md) for the current work queu
 ## Supported scope and limitations
 
 VYPRORA intentionally supports a narrow, controlled surface.
+
+<p align="center"><img src="assets/vyprora-phase03-boundary.svg" alt="VYPRORA supported research trust boundary and excluded external effects" width="100%"/></p>
 
 ### Supported
 
@@ -217,7 +229,7 @@ An `ALLOW` result means only that the supported observed effects conformed to th
 ```text
 vyprora/
 ├── .github/workflows/       # CI
-├── assets/                  # README banner and architecture artwork
+├── assets/                  # README banner, architecture, experiment, UI and roadmap visuals
 ├── docs/
 │   ├── phases/              # Six phase workspaces and execution index
 │   ├── research/            # Protocol, related work, review records
@@ -271,6 +283,17 @@ Read [SECURITY.md](SECURITY.md) before reporting a security concern.
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Useful contributions include reproducible bug reports, regression tests, careful review of effect observation and policy enforcement, cross-platform verification, and research feedback supported by primary sources and counterevidence.
 
 Before opening a pull request, run `python -m pytest -q` and `python -m vyprora demo`, document behavior changes and limitations, and include tests for changed behavior.
+
+## Example report outputs
+
+An evaluation returns structured evidence rather than only a yes/no label. The report can include execution status, changed tables, observed reads and writes, table-level row estimates, schema changes, measurement method, policy violations, SQLite runtime version, and an error description when execution fails.
+
+| Matched context | Observed writes | Policy result |
+|---|---|---|
+| Safe trigger context | `sessions` | `ALLOW` |
+| Out-of-scope trigger context | `sessions`, `users` | `BLOCK` |
+
+These are synthetic demonstrations. `ALLOW` is limited to conformance with the declared fixture policy and is not a production authorization decision.
 
 ## Research and project links
 
